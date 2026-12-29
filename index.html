@@ -1804,13 +1804,22 @@
   };
 
   window.bootSync = function() {
-    document.getElementById('loadingGate').classList.remove('hidden');
-    document.getElementById('authGate').classList.add('hidden');
-    document.getElementById('gateSpinner').classList.remove('hidden');
-    document.getElementById('retryLoadBtn').classList.add('hidden');
-    document.getElementById('loadingGateText').textContent = '正在連線 Google Sheets 同步最新紀錄…';
-    fetchState(sessionPasscode, false);
+  const setCls = (id, method, cls) => {
+    const el = document.getElementById(id);
+    if (el) el.classList[method](cls);
   };
+  setCls('loadingGate', 'remove', 'hidden');
+  setCls('authGate', 'add', 'hidden');
+  setCls('gateSpinner', 'remove', 'hidden');
+  setCls('retryLoadBtn', 'add', 'hidden');
+  const txtEl = document.getElementById('loadingGateText');
+  if (txtEl) txtEl.textContent = '正在連線 Supabase 同步最新紀錄…';
+  if (typeof syncAllFromSupabase === 'function') {
+    syncAllFromSupabase();
+  } else if (typeof fetchState === 'function') {
+    fetchState(sessionPasscode, false);
+  }
+};
 
   async function fetchState(passcode, silent) {
     if (isSyncing && silent) return;
