@@ -441,7 +441,13 @@
         <div class="card edit-only">
           <div class="card-header"><h3 class="card-title">🩺 新增醫療 / 換牙</h3></div>
           <div class="form-grid">
-            <div class="form-row-2"><div class="field"><label>日期</label><input type="date" id="medDate" /></div><div class="field"><label>類別</label><select id="medType"><option value="疫苗">疫苗</option><option value="杜蟲">杜蟲</option><option value="換牙紀錄">換牙紀錄</option><option value="其他">其他</option></select></div></div>
+            <div class="form-row-2"><div class="field"><label>日期</label><input type="date" id="medDate" /></div><div class="field"><label>類別</label><select id="medType">
+  <option value="疫苗">疫苗</option>
+  <option value="杜蟲">杜蟲</option>
+  <option value="滴蝨">滴蝨</option>
+  <option value="換牙紀錄">換牙紀錄</option>
+  <option value="其他">其他</option>
+</select></div></div>
             <div class="field"><label>項目</label><input type="text" id="medTitle" /></div>
             <div class="form-row-2"><div class="field"><label>下次提醒</label><input type="date" id="medNextDue" /></div><div class="field"><label>費用 HK$</label><input type="number" id="medCost" /></div></div>
             <label style="font-size:13px;"><input type="checkbox" id="medSyncExpense" checked /> 同步記帳</label>
