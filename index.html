@@ -1850,23 +1850,28 @@
       sessionPasscode = passcode || '';
       lastSyncAt = Date.now();
 
-      document.getElementById('loadingGate').classList.add('hidden');
-      document.getElementById('authGate').classList.add('hidden');
-      applyRoleUI();
-      renderAll();
-      if (!silent) {
-        const lbl = document.getElementById('syncTimeLabel');
-        if (lbl) lbl.textContent = `已同步 ${localTimeStr()}`;
-      }
-    } catch (err) {
-      if (silent) {
-        showToast('同步失敗：' + err.message, null, true);
-      } else {
-        document.getElementById('loadingGate').classList.remove('hidden');
-        document.getElementById('gateSpinner').classList.add('hidden');
-        document.getElementById('retryLoadBtn').classList.remove('hidden');
-        document.getElementById('loadingGateText').textContent = '連線失敗：' + err.message;
-      }
+     const setCls = (id, method, cls) => {
+      const el = document.getElementById(id);
+      if (el) el.classList[method](cls);
+    };
+    setCls('loadingGate', 'add', 'hidden');
+    setCls('authGate', 'add', 'hidden');
+    applyRoleUI();
+    renderAll();
+    if (!silent) {
+      const lbl = document.getElementById('syncTimeLabel');
+      if (lbl) lbl.textContent = `已同步 ${localTimeStr()}`;
+    }
+  } catch (err) {
+    if (silent) {
+      showToast('同步失敗：' + err.message, null, true);
+    } else {
+      setCls('loadingGate', 'remove', 'hidden');
+      setCls('gateSpinner', 'add', 'hidden');
+      setCls('retryLoadBtn', 'remove', 'hidden');
+      const txtEl = document.getElementById('loadingGateText');
+      if (txtEl) txtEl.textContent = '連線失敗：' + err.message;
+    }
     } finally {
       setBusy(false);
     }
