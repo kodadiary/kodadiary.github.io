@@ -1411,6 +1411,29 @@
           <div class="card-header"><h3 class="card-title">📋 健康紀錄清單</h3></div>
           <div id="medicalList"></div>
         </div>
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">嘔吐紀錄表</h3></div>
+          <div class="form-grid">
+            <div class="form-row-2">
+              <div class="field"><label>日期時間</label><input type="datetime-local" id="vomitTime" /></div>
+              <div class="field">
+                <label>嘔咗啲乜</label>
+                <select id="vomitType">
+                  <option value="黃水 / 膽汁">黃水 / 膽汁</option>
+                  <option value="白泡">白泡</option>
+                  <option value="未消化狗糧">未消化狗糧</option>
+                  <option value="零食 / 異物">零食 / 異物</option>
+                  <option value="毛球">毛球</option>
+                  <option value="帶血 / 咖啡色">帶血 / 咖啡色</option>
+                  <option value="其他">其他</option>
+                </select>
+              </div>
+            </div>
+            <div class="field"><label>補充／精神狀態</label><input type="text" id="vomitNotes" placeholder="例如：精神正常、飯後1小時" /></div>
+            <button type="button" class="btn btn-primary btn-block" onclick="saveVomitLog()">＋ 新增嘔吐紀錄</button>
+          </div>
+          <div id="vomitList" style="margin-top: 12px; display: grid; gap: 6px; font-size: 13px;"></div>
+        </div>
       </div>
 
       <!-- Outings -->
@@ -3705,6 +3728,54 @@
   }
 
   /* ============ INIT ============ */
+  function getSbCreds() {
+  const url = (localStorage.getItem('koda_sb_url') || '').replace(/\/+$/, '');
+  const key = localStorage.getItem('koda_sb_key') || '';
+  return { url, key };
+}
+
+async function saveVomitLog() {
+  const { url, key } = getSbCreds();
+  if (!url || !key) return alert('未搵到 Supabase 連線設定');
+  const timeInput = document.getElementById('vomitTime').value;
+  const vomit_type = document.getElementById('vomitType').value;
+  const notes = document.getElementById('vomitNotes').value.trim();
+  const logged_at = timeInput ? new Date(timeInput).toISOString() : new Date().toISOString();
+
+  const res = await fetch(`${url}/rest/v1/koda_vomiting`, {
+    method: 'POST',
+    headers: {
+      'apikey': key,
+      'Authorization': `Bearer ${key}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ logged_at, vomit_type, notes })
+  });
+  if (!res.ok) return alert('儲存失敗：HTTP ' + res.status);
+  document.getElementById('vomitNotes').value = '';
+  loadVomitLogs();
+}
+
+async function loadVomitLogs() {
+  const listEl = document.getElementById('vomitList');
+  if (!listEl) return;
+  const { url, key } = getSbCreds();
+  if (!url || !key) return;
+  const res = await fetch(`${url}/rest/v1/koda_vomiting?select=*&order=logged_at.desc&limit=20`, {
+    headers: { 'apikey': key, 'Authorization': `Bearer ${key}` }
+  });
+  if (!res.ok) return;
+  const rows = await res.json();
+  listEl.innerHTML = rows.length
+    ? rows.map(r => {
+        const dt = new Date(r.logged_at).toLocaleString('zh-HK', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        return `<div style="padding: 8px; background: #faf5ee; border-radius: 8px;">
+          <strong>${dt}</strong> · <span style="color:#a0522d;">${r.vomit_type}</span>
+          ${r.notes ? `<div style="color:#666; margin-top:2px;">${r.notes}</div>` : ''}
+        </div>`;
+      }).join('')
+    : '<div style="color:#999;">暫時未有嘔吐紀錄</div>';
+}
   function init() {
     const setHtmlIfExists = (id, html) => {
   const el = document.getElementById(id);
@@ -3714,7 +3785,7 @@ setHtmlIfExists('gateAvatar', DEFAULT_SHELTIE_SVG);
 setHtmlIfExists('authAvatar', DEFAULT_SHELTIE_SVG);
 setHtmlIfExists('brandIcon', DEFAULT_PAW_SVG);
 setHtmlIfExists('heroAvatarInner', DEFAULT_SHELTIE_SVG);
-
+loadVomitLogs();
     document.getElementById('expCategory').innerHTML = EXPENSE_CATEGORIES
       .map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.emoji)} ${escapeHtml(c.name)}</option>`).join('');
 
