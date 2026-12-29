@@ -3728,10 +3728,12 @@
   }
 
   /* ============ INIT ============ */
-  function getSbCreds() {
-  const url = (localStorage.getItem('koda_sb_url') || '').replace(/\/+$/, '');
-  const key = localStorage.getItem('koda_sb_key') || '';
-  return { url, key };
+function getSbCreds() {
+  ensureDefaultSbCfg();
+  return {
+    url: String(sbCfg.url).replace(/\/+$/, ''),
+    key: sbCfg.anonKey
+  };
 }
 
 async function saveVomitLog() {
@@ -4165,9 +4167,17 @@ create policy "anon_all_outings" on koda_outings for all to anon using (true) wi
     openModal(`<h3>Supabase 一鍵建表 SQL</h3><p>喺 Supabase → SQL Editor 貼上以下語句並按 Run：</p><textarea class="sql-box" readonly onclick="this.select()">${escapeHtml(SQL_SCHEMA)}</textarea><div class="btn-row" style="margin-top:10px;"><button type="button" class="btn btn-primary btn-block" onclick="closeModal()">關閉</button></div>`);
   };
 
-  function hasSb() { return !!(sbCfg.url && sbCfg.anonKey); }
-  async function sbReq(table, method = 'GET', query = '', body = null) {
-    const base = String(sbCfg.url).replace(/\/+$/, '');
+ function ensureDefaultSbCfg() {
+  if (!sbCfg.url) sbCfg.url = 'https://dlxeozqmpiogyzyknqyc.supabase.co';
+  if (!sbCfg.anonKey) sbCfg.anonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRseGVvenFtcGlvZ3l6eWtucXljIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1MDQ0MzIsImV4cCI6MjExNDA4MDQzMn0.ocZ7ZhdksUnV9QemHwwItVZYQmUjYxlcUpIV2kLPoaU';
+}
+function hasSb() {
+  ensureDefaultSbCfg();
+  return !!(sbCfg.url && sbCfg.anonKey);
+}
+async function sbReq(table, method = 'GET', query = '', body = null) {
+  ensureDefaultSbCfg();
+  const base = String(sbCfg.url).replace(/\/+$/, '');
     const res = await fetch(`${base}/rest/v1/${table}${query}`, {
       method,
       headers: {
