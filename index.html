@@ -95,7 +95,7 @@
     .seg-btn.active { background: var(--card); color: var(--ink); }
 
     .form-grid { display: grid; gap: 10px; }
-    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .form-row-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 9px; }
     .field label { display: block; font-size: 12px; font-weight: 600; color: var(--ink-soft); margin-bottom: 4px; }
     .field input, .field select, .field textarea { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 11px; outline: none; }
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 12px; padding: 11px 14px; font-size: 14px; font-weight: 700; text-decoration: none; }
@@ -158,6 +158,12 @@
     .toast button { color: #FFD7A3; font-weight: 800; font-size: 12px; }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(34,25,19,0.45); z-index: 150; display: grid; place-items: center; padding: 18px; }
     .modal-box { width: 100%; max-width: 400px; background: var(--card); border-radius: 20px; padding: 18px; max-height: 85vh; overflow-y: auto; }
+    .form-row-2 > *, .field, .card-header > * { min-width: 0; }
+.field input[type="date"], .field input[type="datetime-local"], .field input[type="month"], .field input[type="time"], .field select {
+  width: 100%; max-width: 100%; min-width: 0; -webkit-appearance: none; appearance: none;
+}
+.card-title { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+.icon-btn, .actor-pill { flex-shrink: 0; white-space: nowrap; }
   </style>
 </head>
 <body class="editable">
