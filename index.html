@@ -1922,7 +1922,10 @@
       const v = document.getElementById('switchPassInput').value.trim();
       closeModal();
       lsSet(LS_PASS_KEY, v);
-      fetchState(v, false);
+localStorage.setItem('koda_cloud_passcode_v1', v);
+if (typeof sbCfg === 'object' && sbCfg) sbCfg.pin = v;
+if (typeof syncAllFromSupabase === 'function') syncAllFromSupabase();
+else fetchState(v, false);
     };
     document.getElementById('btnClearPass').onclick = () => {
       lsDel(LS_PASS_KEY);
