@@ -3731,11 +3731,22 @@ else fetchState(v, false);
   }
 
   /* ============ INIT ============ */
+fconst DEFAULT_SB_URL = 'https://dlxeozqmpiogyzyknqyc.supabase.co';
+const DEFAULT_SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRseGVvenFtcGlvZ3l6eWtucXljIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1MDQ0MzIsImV4cCI6MjExNDA4MDQzMn0.ocZ7ZhdksUnV9QemHwwItVZYQmUjYxlcUpIV2kLPoaU';
+
+function ensureDefaultSbCfg() {
+  if (typeof sbCfg === 'undefined' || !sbCfg) return;
+  if (!sbCfg.url) sbCfg.url = DEFAULT_SB_URL;
+  if (!sbCfg.anonKey) sbCfg.anonKey = DEFAULT_SB_KEY;
+}
+
 function getSbCreds() {
   ensureDefaultSbCfg();
+  const url = (typeof sbCfg !== 'undefined' && sbCfg && sbCfg.url) ? sbCfg.url : DEFAULT_SB_URL;
+  const key = (typeof sbCfg !== 'undefined' && sbCfg && sbCfg.anonKey) ? sbCfg.anonKey : DEFAULT_SB_KEY;
   return {
-    url: String(sbCfg.url).replace(/\/+$/, ''),
-    key: sbCfg.anonKey
+    url: String(url).replace(/\/+$/, ''),
+    key
   };
 }
 
