@@ -690,23 +690,42 @@
     .scroll-x { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
     .scroll-x::-webkit-scrollbar { display: none; }
     .scroll-x .chip { flex-shrink: 0; }
-  </style>
+  
+    .cloud-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      background: var(--sage-soft); color: #27593B; border: 1px solid #C6DEC9;
+    }
+    .cloud-badge.demo { background: var(--amber-soft); color: #7C580B; border-color: #E8D29B; }
+    .sql-box {
+      width: 100%; min-height: 170px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px; line-height: 1.45; background: #1F1915; color: #F8EFE4;
+      border-radius: 12px; padding: 11px; border: 1px solid #3C3027; overflow: auto;
+    }
+</style>
 </head>
 <body class="editable">
 
-
-<!-- Loading Gate -->
-<div id="loadingGate" class="gate-screen">
-  <div class="gate-card">
-    <div class="gate-avatar" id="gateAvatar"></div>
-    <h2>Koda 的生活日記</h2>
-    <div class="spinner" id="gateSpinner"></div>
-    <p id="loadingGateText">正在連線 Google Sheets 同步最新紀錄…</p>
-    <button type="button" class="btn btn-primary btn-block hidden" id="retryLoadBtn" onclick="bootSync()">重試連線</button>
+<!-- Supabase Setup Gate (shown only when not configured) -->
+<div id="setupGate" class="gate-screen hidden">
+  <div class="gate-card" style="max-width:410px;text-align:left;">
+    <div class="gate-avatar" id="setupGateAvatar" style="margin:0 auto 10px;"></div>
+    <h2 style="text-align:center;">連接 Supabase 資料庫</h2>
+    <p style="text-align:center;">填一次 Project URL 同 anon public key，之後你同親友喺自訂域名開就會自動同步。</p>
+    <div class="form-grid">
+      <div class="field"><label>Supabase Project URL</label><input type="url" id="sbUrlInput" placeholder="https://xxxx.supabase.co" /></div>
+      <div class="field"><label>Supabase anon public key</label><input type="password" id="sbKeyInput" placeholder="eyJhbGciOi..." /></div>
+      <div class="field"><label>編輯密碼（選填，留空則免密碼）</label><input type="password" id="sbEditPinInput" placeholder="例：1234" /></div>
+      <div class="field"><label>只讀密碼（選填）</label><input type="password" id="sbViewPinInput" placeholder="例：0916" /></div>
+      <button type="button" class="btn btn-primary btn-block" onclick="saveSupabaseConfigFromGate()">儲存並連線</button>
+      <button type="button" class="btn btn-soft btn-block btn-sm" onclick="openSqlModal()">查看一鍵建表 SQL</button>
+      <button type="button" class="btn btn-soft btn-block btn-sm" onclick="enterDemoMode()">先用本地預覽模式（唔連雲端）</button>
+    </div>
   </div>
 </div>
 
-<!-- Passcode Gate -->
+
+
 <div id="authGate" class="gate-screen hidden">
   <div class="gate-card">
     <div class="gate-avatar" id="authAvatar"></div>
@@ -738,7 +757,7 @@
     </div>
     <div class="topbar-actions">
       <button type="button" class="actor-pill edit-only" id="actorPillBtn" onclick="openActorModal()" title="設定你嘅暱稱">👤 我</button>
-      <button type="button" class="icon-btn" id="refreshBtn" onclick="refreshData(false)" title="重新同步 Google Sheets" aria-label="重新同步">
+      <button type="button" class="icon-btn" id="refreshBtn" onclick="refreshData(false)" title="重新同步 Supabase" aria-label="重新同步">
         <svg id="refreshIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="23 4 23 10 17 10"/>
           <polyline points="1 20 1 14 7 14"/>
@@ -831,7 +850,7 @@
       <div class="card edit-only">
         <div class="card-header">
           <h3 class="card-title">⚡ 今日一撳速記</h3>
-          <span class="card-sub" id="syncTimeLabel">雲端即時同步</span>
+          <span class="card-sub" id="syncTimeLabel">Supabase 雲端同步</span>
         </div>
         <div class="quick-grid">
           <button type="button" class="quick-btn" id="qBtnBreakfast" onclick="quickLogMeal('早餐')">
@@ -1455,7 +1474,7 @@
         <div class="card-header"><h3 class="card-title">☁️ 雲端同步與分享</h3><span class="card-sub" id="roleBadgeText">—</span></div>
         <div class="kv-grid" id="storageStatsGrid"></div>
         <div class="form-grid">
-          <a id="openSheetLink" class="btn btn-sage btn-block edit-only hidden" target="_blank" rel="noopener noreferrer">打開 Google Sheet 資料庫</a>
+          <a id="openSheetLink" class="btn btn-sage btn-block edit-only hidden" target="_blank" rel="noopener noreferrer">打開 Supabase Dashboard</a>
           <div class="form-row-2 edit-only">
             <button type="button" class="btn btn-soft btn-sm" onclick="openActorModal()">更改我的暱稱</button>
             <button type="button" class="btn btn-soft btn-sm" onclick="refreshData(false)">立即重新同步</button>
@@ -1464,7 +1483,6 @@
         </div>
         <div class="divider"></div>
         <ol class="guide-steps">
-          <li><strong>網域與同步</strong>：而家行緊 <code>kodadiary.github.io</code> 前端；如連唔到 Google Apps Script 跨網域（CORS），可喺下方「備份與匯出」用 JSON／CSV，或切換去 Supabase 資料庫。</li>
           <li><strong>分享俾人</strong>：直接將呢條 Apps Script 網址 WhatsApp 俾親友或幫手照顧 Koda 嘅朋友，開就即時睇到同步紀錄。</li>
           <li><strong>設定密碼鎖</strong>：打開 Google Sheet 的 <code>Config</code> 分頁，填寫 <code>editPasscode</code>（可新增修改）同選填 <code>viewPasscode</code>（親友只讀不能改），存檔即時生效。</li>
           <li><strong>區分記錄人</strong>：每人喺右上角「👤」改自己暱稱（例：我／Uncle／朋友），每次記飲食排泄都會自動標記邊個幫手做咗。</li>
@@ -3813,10 +3831,9 @@
 (() => {
   'use strict';
 
-  const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxUxLj0GlWZY02EqkhkdG1ZobO3ufxgH6mFWc2VC7zN6fxzD_9fga3zbEamim-2GS30rA/exec';
-  const LS_DB_KEY = 'koda_gh_db_v1';
-  const LS_GAS_URL = 'koda_gh_gas_url_v1';
-  const LS_ACTOR_KEY = 'koda_gh_actor_v1';
+  const LS_SB_CFG = 'koda_sb_config_v1';
+  const LS_ACTOR_KEY = 'koda_sb_actor_v1';
+  const LS_DEMO_KEY = 'koda_sb_demo_v1';
 
   const MEAL_SUPPLEMENTS = [
     { key: '益生菌', emoji: '🦠', kind: 'probiotic', title: 'CGN LactoBif 益生菌', sub: 'LactoBif' },
@@ -3850,6 +3867,138 @@
     { name: '其他', color: '#8E847C', emoji: '📦' }
   ];
 
+  const SQL_SCHEMA = `-- Koda 的生活日記 Supabase 建表 SQL
+create table if not exists koda_config (
+  key text primary key,
+  value text not null default ''
+);
+
+create table if not exists koda_daily_logs (
+  id text primary key,
+  date text not null,
+  time text not null default '',
+  kind text not null,
+  title text not null,
+  meal_type text default '',
+  grams numeric default 0,
+  ml numeric default 0,
+  potty_type text default '',
+  status text default '',
+  duration numeric default 0,
+  tags text default '',
+  note text default '',
+  by_name text default ''
+);
+
+create table if not exists koda_expenses (
+  id text primary key,
+  date text not null,
+  item text not null,
+  category text not null default '其他',
+  amount numeric not null default 0,
+  note text default '',
+  linked_med_id text default '',
+  by_name text default ''
+);
+
+create table if not exists koda_weights (
+  id text primary key,
+  date text not null,
+  kg numeric not null,
+  note text default '',
+  by_name text default ''
+);
+
+create table if not exists koda_measurements (
+  id text primary key,
+  date text not null,
+  neck numeric,
+  chest numeric,
+  length numeric,
+  height numeric,
+  note text default '',
+  by_name text default ''
+);
+
+create table if not exists koda_medical (
+  id text primary key,
+  date text not null,
+  type text not null,
+  title text not null,
+  next_due text default '',
+  cost numeric default 0,
+  note text default '',
+  by_name text default ''
+);
+
+create table if not exists koda_grooming (
+  id text primary key,
+  date text not null,
+  time text not null default '',
+  task text not null,
+  note text default '',
+  by_name text default ''
+);
+
+create table if not exists koda_ingredients (
+  id text primary key,
+  name text not null,
+  category text not null default '其他',
+  allergy text not null default '冇敏感',
+  eats text not null default '會食',
+  rating int not null default 5,
+  first_date text default '',
+  note text default '',
+  by_name text default ''
+);
+
+create table if not exists koda_outings (
+  id text primary key,
+  date text not null,
+  type text not null,
+  place text not null,
+  rating int not null default 4,
+  moods text default '',
+  note text default '',
+  by_name text default ''
+);
+
+insert into koda_config (key, value) values
+  ('name', 'Koda'),
+  ('breed', '喜樂蒂牧羊犬（日本）'),
+  ('birthday', '2026-06-19'),
+  ('homeDate', '2026-09-20'),
+  ('defaultMealGrams', '55'),
+  ('waterGoal', '0'),
+  ('dayMode', 'elapsed'),
+  ('treatPresets', '鴕鳥筋、鹿皮、牛跟腱、鴨氣管、紅蝦、雞胸肉'),
+  ('avatar', ''),
+  ('editPasscode', ''),
+  ('viewPasscode', ''),
+  ('lastBackupAt', '')
+on conflict (key) do nothing;
+
+-- 啟用 RLS 並允許 anon 讀寫（建議先填 editPasscode 再對外分享）
+alter table koda_config enable row level security;
+alter table koda_daily_logs enable row level security;
+alter table koda_expenses enable row level security;
+alter table koda_weights enable row level security;
+alter table koda_measurements enable row level security;
+alter table koda_medical enable row level security;
+alter table koda_grooming enable row level security;
+alter table koda_ingredients enable row level security;
+alter table koda_outings enable row level security;
+
+create policy "anon_all_config" on koda_config for all to anon using (true) with check (true);
+create policy "anon_all_daily" on koda_daily_logs for all to anon using (true) with check (true);
+create policy "anon_all_expenses" on koda_expenses for all to anon using (true) with check (true);
+create policy "anon_all_weights" on koda_weights for all to anon using (true) with check (true);
+create policy "anon_all_measurements" on koda_measurements for all to anon using (true) with check (true);
+create policy "anon_all_medical" on koda_medical for all to anon using (true) with check (true);
+create policy "anon_all_grooming" on koda_grooming for all to anon using (true) with check (true);
+create policy "anon_all_ingredients" on koda_ingredients for all to anon using (true) with check (true);
+create policy "anon_all_outings" on koda_outings for all to anon using (true) with check (true);`;
+
   const DEFAULT_SHELTIE_SVG = `<svg width="54" height="54" viewBox="0 0 80 80" aria-hidden="true">
     <ellipse cx="40" cy="56" rx="26" ry="18" fill="#FFF9F0"/>
     <path d="M20 34 L16 14 L32 24 Z" fill="#B57538"/>
@@ -3864,173 +4013,317 @@
     <path d="M50 43c-17 0-27 12-27 25 0 9 7 15 16 15 5 0 8-3 11-3s6 3 11 3c9 0 16-6 16-15 0-13-10-25-27-25z"/>
   </svg>`;
 
-  function emptyDB() {
+  function emptyData() {
     return {
-      schemaVersion: 1,
       profile: { name: 'Koda', breed: '喜樂蒂牧羊犬（日本）', birthday: '2026-06-19', homeDate: '2026-09-20', defaultMealGrams: 55, waterGoal: 0, dayMode: 'elapsed', avatar: null },
       treatPresets: ['鴕鳥筋', '鹿皮', '牛跟腱', '鴨氣管', '紅蝦', '雞胸肉'],
       dailyLogs: [], expenses: [], weights: [], measurements: [], medical: [], grooming: [], ingredients: [], outings: [],
-      lastBackupAt: null
+      lastBackupAt: null, editPasscode: '', viewPasscode: ''
     };
   }
 
   function lsGet(k, fb = '') { try { return localStorage.getItem(k) ?? fb; } catch (e) { return fb; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
-  let db = (() => {
-    try {
-      const raw = lsGet(LS_DB_KEY, '');
-      return raw ? Object.assign(emptyDB(), JSON.parse(raw)) : emptyDB();
-    } catch (e) { return emptyDB(); }
+  let sbCfg = (() => {
+    try { return JSON.parse(lsGet(LS_SB_CFG, '{}')) || {}; } catch (e) { return {}; }
   })();
-  let gasUrl = lsGet(LS_GAS_URL, DEFAULT_GAS_URL) || DEFAULT_GAS_URL;
+  let demoMode = lsGet(LS_DEMO_KEY, '') === '1';
   let actorName = lsGet(LS_ACTOR_KEY, '我') || '我';
   let userRole = 'edit';
-  let activeCropCleanup = null;
+  let db = emptyData();
 
   let currentTab = 'dashboard', currentHealthSub = 'weight', activeGrowthMetric = 'weight';
   let groomFilter = 'all', foodFilter = 'all', foodAllergyVal = '冇敏感', foodEatsVal = '會食', foodRatingVal = 5;
   let dailyDate = localDateStr(), dailyFilter = 'all', expenseMonth = localDateStr().slice(0, 7), expenseCatFilter = 'all';
   let selectedPooStatus = '正常成形', selectedOutRating = 4, toastTimer = null, lastUndoFn = null;
 
-  function saveLocal() { lsSet(LS_DB_KEY, JSON.stringify(db)); }
-  function localDateStr(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
-  function localTimeStr(d = new Date()) { return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
-  function parseYMD(s) { if (!s) return null; const p = String(s).slice(0,10).split('-').map(Number); return (p.length===3&&!p.some(isNaN)) ? {y:p[0],m:p[1],d:p[2]} : null; }
-  function diffDaysYMD(a, b) { const s=parseYMD(a),e=parseYMD(b); return (!s||!e)?0:Math.floor((Date.UTC(e.y,e.m-1,e.d)-Date.UTC(s.y,s.m-1,s.d))/86400000); }
-  function formatAge(bStr,tStr) { const b=parseYMD(bStr),t=parseYMD(tStr); if(!b||!t) return '—'; let y=t.y-b.y,m=t.m-b.m,d=t.d-b.d; if(d<0){m--;d+=new Date(t.y,t.m-1,0).getDate();} if(m<0){y--;m+=12;} if(y<0) return '未出生'; const o=[]; if(y>0)o.push(`${y} 歲`); if(m>0||y===0)o.push(`${m} 個月`); if(d>0)o.push(`${d} 天`); return o.join(' '); }
-  function shiftDateStr(d, delta) { const p=parseYMD(d); return p?localDateStr(new Date(p.y,p.m-1,p.d+delta)):localDateStr(); }
-  function shiftMonthStr(ym, delta) { const [y,m]=ym.split('-').map(Number); const dt=new Date(y,m-1+delta,1); return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}`; }
-  function formatDateDisplay(dStr) { const p=parseYMD(dStr); if(!p) return dStr; const w=['日','一','二','三','四','五','六']; return `${p.y}年${p.m}月${p.d}日 (星期${w[new Date(p.y,p.m-1,p.d).getDay()]})`; }
-  function formatMoney(n) { const num=Number(n)||0; return 'HK$'+num.toLocaleString('en-HK',{minimumFractionDigits:num%1===0?0:2,maximumFractionDigits:2}); }
-  function uid() { return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
-  function escapeHtml(s) { return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
-  function normalizeRating(v) { if(v===null||v===undefined||String(v).trim()==='') return 0; const n=Math.round(Number(v)); return isNaN(n)?0:Math.max(0,Math.min(5,n)); }
-
-  function showToast(msg, undoFn=null, isErr=false) {
-    const el=document.getElementById('toast'),txt=document.getElementById('toastText'),btn=document.getElementById('toastUndoBtn');
-    txt.textContent=msg; el.classList.toggle('err',!!isErr); lastUndoFn=undoFn; btn.classList.toggle('hidden',!undoFn);
-    if(undoFn) btn.onclick=()=>{const fn=lastUndoFn;lastUndoFn=null;el.classList.remove('show');fn();};
-    el.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>{el.classList.remove('show');lastUndoFn=null;},undoFn?4500:2500);
+  function localDateStr(d = new Date()) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
-  function openModal(html) { document.getElementById('modalBox').innerHTML=html; document.getElementById('modalBackdrop').classList.remove('hidden'); }
-  window.closeModal = () => { if(activeCropCleanup) activeCropCleanup(); document.getElementById('modalBackdrop').classList.add('hidden'); };
+  function localTimeStr(d = new Date()) {
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+  function parseYMD(str) {
+    if (!str) return null;
+    const p = String(str).slice(0, 10).split('-').map(Number);
+    return (p.length === 3 && !p.some(isNaN)) ? { y: p[0], m: p[1], d: p[2] } : null;
+  }
+  function diffDaysYMD(a, b) {
+    const s = parseYMD(a), e = parseYMD(b);
+    return (!s || !e) ? 0 : Math.floor((Date.UTC(e.y, e.m - 1, e.d) - Date.UTC(s.y, s.m - 1, s.d)) / 86400000);
+  }
+  function formatAge(bStr, tStr) {
+    const b = parseYMD(bStr), t = parseYMD(tStr);
+    if (!b || !t) return '—';
+    let y = t.y - b.y, m = t.m - b.m, d = t.d - b.d;
+    if (d < 0) { m--; d += new Date(t.y, t.m - 1, 0).getDate(); }
+    if (m < 0) { y--; m += 12; }
+    if (y < 0) return '未出生';
+    const out = [];
+    if (y > 0) out.push(`${y} 歲`);
+    if (m > 0 || y === 0) out.push(`${m} 個月`);
+    if (d > 0) out.push(`${d} 天`);
+    return out.join(' ');
+  }
+  function shiftDateStr(d, delta) { const p = parseYMD(d); return p ? localDateStr(new Date(p.y, p.m - 1, p.d + delta)) : localDateStr(); }
+  function shiftMonthStr(ym, delta) { const [y, m] = ym.split('-').map(Number); const dt = new Date(y, m - 1 + delta, 1); return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`; }
+  function formatDateDisplay(dStr) { const p = parseYMD(dStr); if (!p) return dStr; const w = ['日','一','二','三','四','五','六']; return `${p.y}年${p.m}月${p.d}日 (星期${w[new Date(p.y, p.m - 1, p.d).getDay()]})`; }
+  function formatMoney(n) { const num = Number(n) || 0; return 'HK$' + num.toLocaleString('en-HK', { minimumFractionDigits: num % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 }); }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function escapeHtml(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+  function normalizeRating(v) { if (v === null || v === undefined || String(v).trim() === '') return 0; const n = Math.round(Number(v)); return isNaN(n) ? 0 : Math.max(0, Math.min(5, n)); }
+  function splitList(s) { return Array.isArray(s) ? s.map(x => String(x||'').trim()).filter(Boolean) : String(s||'').split(/[、,]+/).map(x => x.trim()).filter(Boolean); }
 
-  function hasSupplementOnDate(dateStr, suppKey) {
-    return db.dailyLogs.some(x => x.date===dateStr && ((suppKey==='益生菌'&&x.kind==='probiotic')||(x.kind==='supplement'&&x.title===suppKey)||(x.kind==='meal'&&(x.tags||[]).includes(suppKey))));
+  function showToast(msg, undoFn = null, isErr = false) {
+    const el = document.getElementById('toast'), txt = document.getElementById('toastText'), btn = document.getElementById('toastUndoBtn');
+    txt.textContent = msg; el.classList.toggle('err', !!isErr); lastUndoFn = undoFn;
+    btn.classList.toggle('hidden', !undoFn);
+    if (undoFn) btn.onclick = () => { const fn = lastUndoFn; lastUndoFn = null; el.classList.remove('show'); fn(); };
+    el.classList.add('show'); clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.classList.remove('show'); lastUndoFn = null; }, undoFn ? 4500 : 2500);
+  }
+  function openModal(html) { document.getElementById('modalBox').innerHTML = html; document.getElementById('modalBackdrop').classList.remove('hidden'); }
+  window.closeModal = function() { document.getElementById('modalBackdrop').classList.add('hidden'); };
+
+  window.openSqlModal = function() {
+    openModal(`<h3>Supabase 一鍵建表 SQL</h3><p>喺 Supabase → SQL Editor 貼上以下語句並按 Run：</p><textarea class="sql-box" readonly onclick="this.select()">${escapeHtml(SQL_SCHEMA)}</textarea><div class="btn-row" style="margin-top:10px;"><button type="button" class="btn btn-primary btn-block" onclick="closeModal()">關閉</button></div>`);
+  };
+
+  function hasSb() { return !!(sbCfg.url && sbCfg.anonKey); }
+  async function sbReq(table, method = 'GET', query = '', body = null) {
+    const base = String(sbCfg.url).replace(/\/+$/, '');
+    const res = await fetch(`${base}/rest/v1/${table}${query}`, {
+      method,
+      headers: {
+        'apikey': sbCfg.anonKey,
+        'Authorization': `Bearer ${sbCfg.anonKey}`,
+        'Content-Type': 'application/json',
+        'Prefer': method === 'POST' ? 'resolution=merge-duplicates,return=representation' : 'return=minimal'
+      },
+      body: body ? JSON.stringify(body) : null
+    });
+    if (!res.ok) throw new Error(`Supabase HTTP ${res.status}`);
+    if (method === 'GET') return res.json();
+    return null;
   }
 
-  function applyRoleUI() {
-    document.body.classList.toggle('readonly', userRole==='view');
-    document.body.classList.toggle('editable', userRole!=='view');
-    document.getElementById('roleBadgeText').textContent = 'GitHub Pages 本地＋備份';
+  function applyRole() {
+    document.body.classList.toggle('readonly', userRole === 'view');
+    document.body.classList.toggle('editable', userRole !== 'view');
+    document.getElementById('roleBadgeText').textContent = demoMode ? '本地預覽' : (userRole === 'view' ? '只讀瀏覽' : '可編輯');
     document.getElementById('actorPillBtn').textContent = `👤 ${actorName}`;
     const shLink = document.getElementById('openSheetLink');
-    if (shLink) { shLink.textContent = '打開 Google Apps Script 資料庫'; shLink.href = gasUrl; shLink.classList.remove('hidden'); }
+    if (shLink && hasSb()) {
+      const ref = (sbCfg.url.match(/https:\/\/([a-z0-9-]+)\.supabase\.co/i) || [])[1];
+      if (ref) { shLink.href = `https://supabase.com/dashboard/project/${ref}`; shLink.classList.remove('hidden'); }
+    }
   }
 
-  window.switchTab = (tab, sub=null) => {
-    currentTab = tab;
-    document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
-    document.getElementById('tab-'+tab)?.classList.add('active');
-    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
-    document.getElementById('settingsTopBtn')?.classList.toggle('active',tab==='settings');
-    if(tab==='health'&&sub) window.switchHealthSub(sub);
-    window.scrollTo({top:0,behavior:'instant'});
+  async function syncAllFromSupabase() {
+    if (!hasSb()) {
+      if (demoMode) { applyRole(); renderAll(); return; }
+      document.getElementById('setupGateAvatar').innerHTML = DEFAULT_SHELTIE_SVG;
+      document.getElementById('setupGate').classList.remove('hidden');
+      return;
+    }
+    document.getElementById('setupGate').classList.add('hidden');
+    try {
+      const [cfgRows, dRows, eRows, wRows, mRows, medRows, gRows, iRows, oRows] = await Promise.all([
+        sbReq('koda_config', 'GET', '?select=key,value'),
+        sbReq('koda_daily_logs', 'GET', '?select=*'),
+        sbReq('koda_expenses', 'GET', '?select=*'),
+        sbReq('koda_weights', 'GET', '?select=*'),
+        sbReq('koda_measurements', 'GET', '?select=*'),
+        sbReq('koda_medical', 'GET', '?select=*'),
+        sbReq('koda_grooming', 'GET', '?select=*'),
+        sbReq('koda_ingredients', 'GET', '?select=*'),
+        sbReq('koda_outings', 'GET', '?select=*')
+      ]);
+      const cm = {}; (cfgRows || []).forEach(r => { cm[r.key] = r.value; });
+      const base = emptyData();
+      db = {
+        profile: {
+          name: cm.name || 'Koda', breed: cm.breed || base.profile.breed,
+          birthday: cm.birthday || '2026-06-19', homeDate: cm.homeDate || '2026-09-20',
+          defaultMealGrams: Number(cm.defaultMealGrams) || 55, waterGoal: Number(cm.waterGoal) || 0,
+          dayMode: cm.dayMode === 'inclusive' ? 'inclusive' : 'elapsed', avatar: cm.avatar || null
+        },
+        treatPresets: splitList(cm.treatPresets).length ? splitList(cm.treatPresets) : base.treatPresets,
+        lastBackupAt: cm.lastBackupAt || null,
+        editPasscode: cm.editPasscode || '', viewPasscode: cm.viewPasscode || '',
+        dailyLogs: (dRows || []).map(r => ({ id: r.id, date: r.date, time: r.time, kind: r.kind, title: r.title, mealType: r.meal_type, grams: Number(r.grams)||0, ml: Number(r.ml)||0, pottyType: r.potty_type, status: r.status, duration: Number(r.duration)||0, tags: splitList(r.tags), note: r.note||'', by: r.by_name||'' })),
+        expenses: (eRows || []).map(r => ({ id: r.id, date: r.date, item: r.item, category: r.category, amount: Number(r.amount)||0, note: r.note||'', linkedMedId: r.linked_med_id||'', by: r.by_name||'' })),
+        weights: (wRows || []).map(r => ({ id: r.id, date: r.date, kg: Number(r.kg)||0, note: r.note||'', by: r.by_name||'' })),
+        measurements: (mRows || []).map(r => ({ id: r.id, date: r.date, neck: r.neck, chest: r.chest, length: r.length, height: r.height, note: r.note||'', by: r.by_name||'' })),
+        medical: (medRows || []).map(r => ({ id: r.id, date: r.date, type: r.type, title: r.title, nextDue: r.next_due||'', cost: Number(r.cost)||0, note: r.note||'', by: r.by_name||'' })),
+        grooming: (gRows || []).map(r => ({ id: r.id, date: r.date, time: r.time, task: r.task, note: r.note||'', by: r.by_name||'' })),
+        ingredients: (iRows || []).map(r => ({ id: r.id, name: r.name, category: r.category, allergy: r.allergy, eats: r.eats, rating: normalizeRating(r.rating), firstDate: r.first_date||'', note: r.note||'', by: r.by_name||'' })),
+        outings: (oRows || []).map(r => ({ id: r.id, date: r.date, type: r.type, place: r.place, rating: normalizeRating(r.rating)||4, moods: splitList(r.moods), note: r.note||'', by: r.by_name||'' }))
+      };
+      const pin = sbCfg.pin || '';
+      if (db.editPasscode && pin === db.editPasscode) userRole = 'edit';
+      else if (db.viewPasscode && pin === db.viewPasscode) userRole = 'view';
+      else if (!db.editPasscode && !db.viewPasscode) userRole = 'edit';
+      else userRole = 'view';
+      applyRole();
+      renderAll();
+      const lbl = document.getElementById('syncTimeLabel');
+      if (lbl) lbl.textContent = `已同步 ${localTimeStr()}`;
+    } catch (e) {
+      showToast('連線 Supabase 失敗：' + e.message, null, true);
+    }
+  }
+
+  window.saveSupabaseConfigFromGate = function() {
+    const url = document.getElementById('sbUrlInput').value.trim();
+    const anonKey = document.getElementById('sbKeyInput').value.trim();
+    const editPin = document.getElementById('sbEditPinInput').value.trim();
+    const viewPin = document.getElementById('sbViewPinInput').value.trim();
+    if (!url || !anonKey) { showToast('請填寫 Project URL 同 anon key', null, true); return; }
+    sbCfg = { url, anonKey, pin: editPin || viewPin || '' };
+    demoMode = false;
+    lsSet(LS_DEMO_KEY, '');
+    lsSet(LS_SB_CFG, JSON.stringify(sbCfg));
+    syncAllFromSupabase();
+  };
+
+  window.enterDemoMode = function() {
+    demoMode = true;
+    lsSet(LS_DEMO_KEY, '1');
+    document.getElementById('setupGate').classList.add('hidden');
+    applyRole();
     renderAll();
   };
-  window.switchHealthSub = sub => {
+
+  window.refreshData = async function() { await syncAllFromSupabase(); showToast('已重新同步 ✓'); };
+  window.switchTab = function(tab, sub = null) {
+    currentTab = tab;
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + tab)?.classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    document.getElementById('settingsTopBtn')?.classList.toggle('active', tab === 'settings');
+    if (tab === 'health' && sub) switchHealthSub(sub);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    renderAll();
+  };
+  window.switchHealthSub = function(sub) {
     currentHealthSub = sub;
-    document.querySelectorAll('.seg-btn').forEach(b=>b.classList.toggle('active',b.dataset.sub===sub));
-    ['weight','medical','outing'].forEach(k=>document.getElementById('sub-'+k)?.classList.toggle('hidden',k!==sub));
+    document.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.sub === sub));
+    ['weight','medical','outing'].forEach(k => document.getElementById('sub-' + k)?.classList.toggle('hidden', k !== sub));
     renderHealth();
   };
 
-  window.refreshData = () => { renderAll(); showToast('已刷新本地資料 ✓'); };
-  window.openActorModal = () => openModal(`<h3>我的暱稱</h3><input id="actorInput" value="${escapeHtml(actorName)}" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;"/><button type="button" class="btn btn-primary btn-block" onclick="actorName=document.getElementById('actorInput').value.trim()||'我';localStorage.setItem('koda_gh_actor_v1',actorName);closeModal();applyRoleUI()">儲存</button>`);
-  window.openAuthSwitchModal = () => openModal(`<h3>GAS 同步網址</h3><p>GitHub Pages 為靜態託管，請用下方「匯出／匯入 JSON」與 Apps Script 資料庫對齊。</p><input id="gasUrlInput" value="${escapeHtml(gasUrl)}" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;"/><button type="button" class="btn btn-primary btn-block" onclick="gasUrl=document.getElementById('gasUrlInput').value.trim()||DEFAULT_GAS_URL;localStorage.setItem('koda_gh_gas_url_v1',gasUrl);closeModal();applyRoleUI()">儲存</button>`);
-  window.dismissUnlockWarning = () => document.getElementById('unlockWarningBanner')?.classList.add('hidden');
-
-  function commitDailyLog(entry, toastLabel) {
-    entry.by = actorName;
-    db.dailyLogs.push(entry); saveLocal(); renderAll();
-    showToast(toastLabel, () => { db.dailyLogs = db.dailyLogs.filter(x=>x.id!==entry.id); saveLocal(); renderAll(); });
+  async function upsertRow(table, row) {
+    if (demoMode || !hasSb()) return;
+    await sbReq(table, 'POST', '', row);
+  }
+  async function deleteRow(table, id) {
+    if (demoMode || !hasSb()) return;
+    await sbReq(table, 'DELETE', `?id=eq.${encodeURIComponent(id)}`);
   }
 
-  window.quickLogMeal = (t,d=localDateStr()) => { const g=Number(db.profile.defaultMealGrams)||55; commitDailyLog({id:uid(),date:d,time:localTimeStr(),kind:'meal',title:`${t} ${g}g`,mealType:t,grams:g,note:''},`已記 ${t} ${g}g`); };
-  window.openDailyMealFromDash = () => { dailyDate=localDateStr(); window.switchTab('daily'); window.openMealCustom('早餐'); };
-  window.openMealCustom = t => { document.getElementById('mealCustomBox').classList.remove('hidden'); document.getElementById('mealType').value=t; document.getElementById('mealGrams').value=db.profile.defaultMealGrams||55; document.getElementById('mealTime').value=localTimeStr(); document.getElementById('mealNote').value=''; document.querySelectorAll('#mealSuppChips .chip').forEach(c=>c.classList.remove('selected')); };
-  window.saveMealCustom = () => { const t=document.getElementById('mealType').value,g=Number(document.getElementById('mealGrams').value),tm=document.getElementById('mealTime').value||localTimeStr(),n=document.getElementById('mealNote').value.trim(),tags=Array.from(document.querySelectorAll('#mealSuppChips .chip.selected')).map(c=>c.dataset.supp); if(!g) return; document.getElementById('mealCustomBox').classList.add('hidden'); commitDailyLog({id:uid(),date:dailyDate,time:tm,kind:'meal',title:`${t} ${g}g`,mealType:t,grams:g,tags,note:n},`已記 ${t} ${g}g`); };
-  window.quickLogSupplement = (k,dt=null) => { const m=MEAL_SUPPLEMENTS.find(x=>x.key===k); if(!m) return; commitDailyLog({id:uid(),date:dt==='daily'?dailyDate:(dt||localDateStr()),time:localTimeStr(),kind:m.kind,title:m.title,note:''},`已記${k} ✓`); };
-  window.quickLogProbiotic = (dt=null) => window.quickLogSupplement('益生菌',dt);
-  window.quickLogTreat = (n,dt=null) => commitDailyLog({id:uid(),date:dt==='daily'?dailyDate:(dt||localDateStr()),time:localTimeStr(),kind:'treat',title:n,note:''},`已記零食：${n}`);
-  window.addCustomTreatLog = () => { const i=document.getElementById('customTreatInput'); if(!i.value.trim()) return; window.quickLogTreat(i.value.trim(),'daily'); i.value=''; };
-  window.quickLogWater = (ml,dt=null) => commitDailyLog({id:uid(),date:dt==='daily'?dailyDate:(dt||localDateStr()),time:localTimeStr(),kind:'water',title:`飲水 ${ml} ml`,ml,note:''},`已記飲水 +${ml} ml`);
-  window.addCustomWater = () => { const i=document.getElementById('customWaterInput'); const v=Number(i.value); if(v>0){window.quickLogWater(v,'daily');i.value='';} };
-  window.quickLogPotty = (t,d=localDateStr()) => commitDailyLog({id:uid(),date:d,time:localTimeStr(),kind:'potty',title:t,pottyType:t,status:t==='便便'?'正常成形':'',note:''},`已記 ${t}`);
-  window.logPottyFromDaily = t => window.quickLogPotty(t,dailyDate);
-  window.togglePooForm = () => { const b=document.getElementById('pooDetailBox'); b.classList.toggle('hidden'); if(!b.classList.contains('hidden')) document.getElementById('pooTime').value=localTimeStr(); };
-  window.savePooDetail = () => { document.getElementById('pooDetailBox').classList.add('hidden'); commitDailyLog({id:uid(),date:dailyDate,time:document.getElementById('pooTime').value||localTimeStr(),kind:'potty',title:'便便',pottyType:'便便',status:selectedPooStatus,note:document.getElementById('pooNote').value.trim()},`已記便便（${selectedPooStatus}）`); };
-  window.saveRoutineLog = () => { const t=document.getElementById('routineType').value,du=Number(document.getElementById('routineDuration').value)||0,tm=document.getElementById('routineTime').value||localTimeStr(),n=document.getElementById('routineNote').value.trim(),tags=Array.from(document.querySelectorAll('#routineTagChips .chip.selected')).map(c=>c.dataset.tag); if(!tags.length&&!n&&!du) return; document.querySelectorAll('#routineTagChips .chip.selected').forEach(c=>c.classList.remove('selected')); commitDailyLog({id:uid(),date:dailyDate,time:tm,kind:'routine',title:t,duration:du,tags,note:n},`已記 ${t}`); };
-  window.deleteDailyLog = id => { db.dailyLogs=db.dailyLogs.filter(x=>x.id!==id); saveLocal(); renderAll(); };
-  window.shiftDailyDate = d => { dailyDate=shiftDateStr(dailyDate,d); renderDaily(); };
-  window.jumpDailyToday = () => { dailyDate=localDateStr(); renderDaily(); };
+  function hasSupplementOnDate(dateStr, suppKey) {
+    return db.dailyLogs.some(x => x.date === dateStr && ((suppKey === '益生菌' && x.kind === 'probiotic') || (x.kind === 'supplement' && x.title === suppKey) || (x.kind === 'meal' && (x.tags||[]).includes(suppKey))));
+  }
 
-  window.shiftExpenseMonth = d => { expenseMonth=shiftMonthStr(expenseMonth,d); renderExpenses(); };
-  window.jumpExpenseThisMonth = () => { expenseMonth=localDateStr().slice(0,7); renderExpenses(); };
+  async function commitDailyLog(entry, toastLabel) {
+    if (userRole !== 'edit') return;
+    entry.by = actorName;
+    try {
+      await upsertRow('koda_daily_logs', {
+        id: entry.id, date: entry.date, time: entry.time, kind: entry.kind, title: entry.title,
+        meal_type: entry.mealType || '', grams: entry.grams || 0, ml: entry.ml || 0,
+        potty_type: entry.pottyType || '', status: entry.status || '', duration: entry.duration || 0,
+        tags: (entry.tags || []).join('、'), note: entry.note || '', by_name: entry.by
+      });
+      db.dailyLogs.push(entry);
+      renderAll();
+      showToast(toastLabel, async () => {
+        await deleteRow('koda_daily_logs', entry.id);
+        db.dailyLogs = db.dailyLogs.filter(x => x.id !== entry.id);
+        renderAll();
+      });
+    } catch (e) { showToast('儲存失敗：' + e.message, null, true); }
+  }
+
+  window.quickLogMeal = (t, d = localDateStr()) => { const g = Number(db.profile.defaultMealGrams)||55; commitDailyLog({ id: uid(), date: d, time: localTimeStr(), kind:'meal', title:`${t} ${g}g`, mealType:t, grams:g, note:'' }, `已記 ${t} ${g}g`); };
+  window.openDailyMealFromDash = () => { dailyDate = localDateStr(); switchTab('daily'); openMealCustom('早餐'); };
+  window.openMealCustom = (t) => { document.getElementById('mealCustomBox').classList.remove('hidden'); document.getElementById('mealType').value=t; document.getElementById('mealGrams').value=db.profile.defaultMealGrams||55; document.getElementById('mealTime').value=localTimeStr(); document.getElementById('mealNote').value=''; document.querySelectorAll('#mealSuppChips .chip').forEach(c=>c.classList.remove('selected')); };
+  window.saveMealCustom = () => { const t=document.getElementById('mealType').value, g=Number(document.getElementById('mealGrams').value), tm=document.getElementById('mealTime').value||localTimeStr(), n=document.getElementById('mealNote').value.trim(), tags=Array.from(document.querySelectorAll('#mealSuppChips .chip.selected')).map(c=>c.dataset.supp); if(!g) return; document.getElementById('mealCustomBox').classList.add('hidden'); commitDailyLog({ id:uid(), date:dailyDate, time:tm, kind:'meal', title:`${t} ${g}g`, mealType:t, grams:g, tags, note:n }, `已記 ${t} ${g}g`); };
+  window.quickLogSupplement = (k, dt=null) => { const m=MEAL_SUPPLEMENTS.find(x=>x.key===k); if(!m) return; commitDailyLog({ id:uid(), date:dt==='daily'?dailyDate:(dt||localDateStr()), time:localTimeStr(), kind:m.kind, title:m.title, note:'' }, `已記${k} ✓`); };
+  window.quickLogProbiotic = (dt=null) => window.quickLogSupplement('益生菌', dt);
+  window.quickLogTreat = (n, dt=null) => commitDailyLog({ id:uid(), date:dt==='daily'?dailyDate:(dt||localDateStr()), time:localTimeStr(), kind:'treat', title:n, note:'' }, `已記零食：${n}`);
+  window.addCustomTreatLog = () => { const i=document.getElementById('customTreatInput'); if(!i.value.trim()) return; window.quickLogTreat(i.value.trim(),'daily'); i.value=''; };
+  window.quickLogWater = (ml, dt=null) => commitDailyLog({ id:uid(), date:dt==='daily'?dailyDate:(dt||localDateStr()), time:localTimeStr(), kind:'water', title:`飲水 ${ml} ml`, ml, note:'' }, `已記飲水 +${ml} ml`);
+  window.addCustomWater = () => { const i=document.getElementById('customWaterInput'); const v=Number(i.value); if(v>0){ window.quickLogWater(v,'daily'); i.value=''; } };
+  window.quickLogPotty = (t, d=localDateStr()) => commitDailyLog({ id:uid(), date:d, time:localTimeStr(), kind:'potty', title:t, pottyType:t, status:t==='便便'?'正常成形':'', note:'' }, `已記 ${t}`);
+  window.logPottyFromDaily = t => window.quickLogPotty(t, dailyDate);
+  window.togglePooForm = () => { const b=document.getElementById('pooDetailBox'); b.classList.toggle('hidden'); if(!b.classList.contains('hidden')) document.getElementById('pooTime').value=localTimeStr(); };
+  window.savePooDetail = () => { document.getElementById('pooDetailBox').classList.add('hidden'); commitDailyLog({ id:uid(), date:dailyDate, time:document.getElementById('pooTime').value||localTimeStr(), kind:'potty', title:'便便', pottyType:'便便', status:selectedPooStatus, note:document.getElementById('pooNote').value.trim() }, `已記便便（${selectedPooStatus}）`); };
+  window.saveRoutineLog = () => { const t=document.getElementById('routineType').value, du=Number(document.getElementById('routineDuration').value)||0, tm=document.getElementById('routineTime').value||localTimeStr(), n=document.getElementById('routineNote').value.trim(), tags=Array.from(document.querySelectorAll('#routineTagChips .chip.selected')).map(c=>c.dataset.tag); if(!tags.length&&!n&&!du) return; document.querySelectorAll('#routineTagChips .chip.selected').forEach(c=>c.classList.remove('selected')); commitDailyLog({ id:uid(), date:dailyDate, time:tm, kind:'routine', title:t, duration:du, tags, note:n }, `已記 ${t}`); };
+  window.deleteDailyLog = async id => { await deleteRow('koda_daily_logs', id); db.dailyLogs = db.dailyLogs.filter(x=>x.id!==id); renderAll(); };
+  window.shiftDailyDate = d => { dailyDate = shiftDateStr(dailyDate, d); renderDaily(); };
+  window.jumpDailyToday = () => { dailyDate = localDateStr(); renderDaily(); };
+
+  window.shiftExpenseMonth = d => { expenseMonth = shiftMonthStr(expenseMonth, d); renderExpenses(); };
+  window.jumpExpenseThisMonth = () => { expenseMonth = localDateStr().slice(0, 7); renderExpenses(); };
   window.openExpenseForm = (id=null) => { const c=document.getElementById('expenseFormCard'); c.classList.remove('hidden'); document.getElementById('expEditId').value=id||''; document.getElementById('expDate').value=localDateStr(); document.getElementById('expAmount').value=''; document.getElementById('expItem').value=''; document.getElementById('expNote').value=''; };
   window.closeExpenseForm = () => document.getElementById('expenseFormCard').classList.add('hidden');
-  window.saveExpense = () => { const id=document.getElementById('expEditId').value||uid(),date=document.getElementById('expDate').value||localDateStr(),amount=Number(document.getElementById('expAmount').value)||0,item=document.getElementById('expItem').value.trim(),category=document.getElementById('expCategory').value,note=document.getElementById('expNote').value.trim(); if(!item||amount<=0) return; const row={id,date,item,category,amount,note,by:actorName}; db.expenses=db.expenses.filter(x=>x.id!==id).concat([row]); saveLocal(); window.closeExpenseForm(); renderAll(); showToast('已儲存使費 ✓'); };
-  window.deleteExpense = id => { db.expenses=db.expenses.filter(x=>x.id!==id); saveLocal(); renderAll(); };
+  window.saveExpense = async () => { const id=document.getElementById('expEditId').value||uid(), date=document.getElementById('expDate').value||localDateStr(), amount=Number(document.getElementById('expAmount').value)||0, item=document.getElementById('expItem').value.trim(), category=document.getElementById('expCategory').value, note=document.getElementById('expNote').value.trim(); if(!item||amount<=0) return; const row={id,date,item,category,amount,note,by:actorName}; await upsertRow('koda_expenses',{id,date,item,category,amount,note,linked_med_id:'',by_name:actorName}); db.expenses=db.expenses.filter(x=>x.id!==id).concat([row]); closeExpenseForm(); renderAll(); showToast('已儲存使費 ✓'); };
+  window.deleteExpense = async id => { await deleteRow('koda_expenses', id); db.expenses=db.expenses.filter(x=>x.id!==id); renderAll(); };
   window.setExpCatFilter = c => { expenseCatFilter=c; renderExpenses(); };
 
-  window.saveWeight = () => { const date=document.getElementById('weightDate').value||localDateStr(),kg=Number(document.getElementById('weightValue').value)||0,note=document.getElementById('weightNote').value.trim(); if(!kg) return; db.weights.push({id:uid(),date,kg,note,by:actorName}); saveLocal(); document.getElementById('weightValue').value=''; renderHealth(); showToast('已記體重 ✓'); };
-  window.deleteWeight = id => { db.weights=db.weights.filter(x=>x.id!==id); saveLocal(); renderHealth(); };
+  window.saveWeight = async () => { const date=document.getElementById('weightDate').value||localDateStr(), kg=Number(document.getElementById('weightValue').value)||0, note=document.getElementById('weightNote').value.trim(); if(!kg) return; const row={id:uid(),date,kg,note,by:actorName}; await upsertRow('koda_weights',{id:row.id,date,kg,note,by_name:actorName}); db.weights.push(row); document.getElementById('weightValue').value=''; renderHealth(); showToast('已記體重 ✓'); };
+  window.deleteWeight = async id => { await deleteRow('koda_weights', id); db.weights=db.weights.filter(x=>x.id!==id); renderHealth(); };
 
   window.editMeasurement = id => { const m=db.measurements.find(x=>x.id===id); if(!m) return; document.getElementById('msmEditId').value=m.id; document.getElementById('msmDate').value=m.date; document.getElementById('msmNeck').value=m.neck??''; document.getElementById('msmChest').value=m.chest??''; document.getElementById('msmLength').value=m.length??''; document.getElementById('msmHeight').value=m.height??''; document.getElementById('msmNote').value=m.note||''; document.getElementById('msmCancelEditBtn').classList.remove('hidden'); };
   window.cancelMeasurementEdit = () => { document.getElementById('msmEditId').value=''; ['msmNeck','msmChest','msmLength','msmHeight','msmNote'].forEach(i=>document.getElementById(i).value=''); document.getElementById('msmCancelEditBtn').classList.add('hidden'); };
-  window.saveMeasurement = () => { const p=id=>{const v=document.getElementById(id).value.trim();return v?Number(v):null;}; const neck=p('msmNeck'),chest=p('msmChest'),length=p('msmLength'),height=p('msmHeight'); if([neck,chest,length,height].every(v=>!v)) return; const id=document.getElementById('msmEditId').value||uid(),date=document.getElementById('msmDate').value||localDateStr(),note=document.getElementById('msmNote').value.trim(); const row={id,date,neck,chest,length,height,note,by:actorName}; db.measurements=db.measurements.filter(x=>x.id!==id).concat([row]); saveLocal(); window.cancelMeasurementEdit(); renderHealth(); showToast('已儲存尺碼 ✓'); };
-  window.deleteMeasurement = id => { db.measurements=db.measurements.filter(x=>x.id!==id); saveLocal(); renderHealth(); };
+  window.saveMeasurement = async () => { const p=id=>{const v=document.getElementById(id).value.trim(); return v?Number(v):null;}; const neck=p('msmNeck'),chest=p('msmChest'),length=p('msmLength'),height=p('msmHeight'); if([neck,chest,length,height].every(v=>!v)) return; const id=document.getElementById('msmEditId').value||uid(), date=document.getElementById('msmDate').value||localDateStr(), note=document.getElementById('msmNote').value.trim(); const row={id,date,neck,chest,length,height,note,by:actorName}; await upsertRow('koda_measurements',{id,date,neck,chest,length,height,note,by_name:actorName}); db.measurements=db.measurements.filter(x=>x.id!==id).concat([row]); cancelMeasurementEdit(); renderHealth(); showToast('已儲存尺碼 ✓'); };
+  window.deleteMeasurement = async id => { await deleteRow('koda_measurements', id); db.measurements=db.measurements.filter(x=>x.id!==id); renderHealth(); };
 
-  window.prefillMedical = (tp,ti) => { document.getElementById('medType').value=tp; document.getElementById('medTitle').value=ti; };
-  window.saveMedical = () => { const date=document.getElementById('medDate').value||localDateStr(),type=document.getElementById('medType').value,title=document.getElementById('medTitle').value.trim(),nextDue=document.getElementById('medNextDue').value||'',cost=Number(document.getElementById('medCost').value)||0,note=document.getElementById('medNote').value.trim(); if(!title) return; const id=uid(); db.medical.push({id,date,type,title,nextDue,cost,note,by:actorName}); if(cost>0&&document.getElementById('medSyncExpense').checked) db.expenses.push({id:uid(),date,item:`[${type}] ${title}`,category:'醫療疫苗',amount:cost,note,by:actorName}); saveLocal(); renderAll(); showToast('已記醫療紀錄 ✓'); };
-  window.deleteMedical = id => { db.medical=db.medical.filter(x=>x.id!==id); saveLocal(); renderAll(); };
+  window.prefillMedical = (tp, ti) => { document.getElementById('medType').value=tp; document.getElementById('medTitle').value=ti; };
+  window.saveMedical = async () => { const date=document.getElementById('medDate').value||localDateStr(), type=document.getElementById('medType').value, title=document.getElementById('medTitle').value.trim(), nextDue=document.getElementById('medNextDue').value||'', cost=Number(document.getElementById('medCost').value)||0, note=document.getElementById('medNote').value.trim(); if(!title) return; const id=uid(); const row={id,date,type,title,nextDue,cost,note,by:actorName}; await upsertRow('koda_medical',{id,date,type,title,next_due:nextDue,cost,note,by_name:actorName}); db.medical.push(row); if(cost>0&&document.getElementById('medSyncExpense').checked){ const eid=uid(); await upsertRow('koda_expenses',{id:eid,date,item:`[${type}] ${title}`,category:'醫療疫苗',amount:cost,note,linked_med_id:id,by_name:actorName}); db.expenses.push({id:eid,date,item:`[${type}] ${title}`,category:'醫療疫苗',amount:cost,note,by:actorName}); } renderAll(); showToast('已記醫療紀錄 ✓'); };
+  window.deleteMedical = async id => { await deleteRow('koda_medical', id); db.medical=db.medical.filter(x=>x.id!==id); renderAll(); };
 
-  window.saveOuting = () => { const date=document.getElementById('outDate').value||localDateStr(),type=document.getElementById('outType').value,place=document.getElementById('outPlace').value.trim(),note=document.getElementById('outNote').value.trim(),moods=Array.from(document.querySelectorAll('#outMoodChips .chip.selected')).map(c=>c.dataset.m); if(!place) return; db.outings.push({id:uid(),date,type,place,rating:selectedOutRating,moods,note,by:actorName}); saveLocal(); renderHealth(); showToast('已記外出 ✓'); };
-  window.deleteOuting = id => { db.outings=db.outings.filter(x=>x.id!==id); saveLocal(); renderHealth(); };
+  window.saveOuting = async () => { const date=document.getElementById('outDate').value||localDateStr(), type=document.getElementById('outType').value, place=document.getElementById('outPlace').value.trim(), note=document.getElementById('outNote').value.trim(), moods=Array.from(document.querySelectorAll('#outMoodChips .chip.selected')).map(c=>c.dataset.m); if(!place) return; const row={id:uid(),date,type,place,rating:selectedOutRating,moods,note,by:actorName}; await upsertRow('koda_outings',{id:row.id,date,type,place,rating:selectedOutRating,moods:moods.join('、'),note,by_name:actorName}); db.outings.push(row); renderHealth(); showToast('已記外出 ✓'); };
+  window.deleteOuting = async id => { await deleteRow('koda_outings', id); db.outings=db.outings.filter(x=>x.id!==id); renderHealth(); };
 
-  window.quickLogGrooming = task => { db.grooming.push({id:uid(),date:localDateStr(),time:localTimeStr(),task,note:'',by:actorName}); saveLocal(); renderGrooming(); showToast(`已記 ${task} ✓`); };
+  window.quickLogGrooming = async task => { const row={id:uid(),date:localDateStr(),time:localTimeStr(),task,note:'',by:actorName}; await upsertRow('koda_grooming',{id:row.id,date:row.date,time:row.time,task,note:'',by_name:actorName}); db.grooming.push(row); renderGrooming(); showToast(`已記 ${task} ✓`); };
   window.editGrooming = id => { const g=db.grooming.find(x=>x.id===id); if(!g) return; document.getElementById('groomEditId').value=g.id; document.getElementById('groomDate').value=g.date; document.getElementById('groomTime').value=g.time; document.getElementById('groomNote').value=g.note||''; document.getElementById('groomCancelEditBtn').classList.remove('hidden'); };
   window.cancelGroomingEdit = () => { document.getElementById('groomEditId').value=''; document.getElementById('groomNote').value=''; document.querySelectorAll('#groomTaskChips .chip').forEach(c=>c.classList.remove('selected')); document.getElementById('groomCancelEditBtn').classList.add('hidden'); };
-  window.saveGroomingForm = () => { const editId=document.getElementById('groomEditId').value,date=document.getElementById('groomDate').value||localDateStr(),time=document.getElementById('groomTime').value||localTimeStr(),note=document.getElementById('groomNote').value.trim(),tasks=Array.from(document.querySelectorAll('#groomTaskChips .chip.selected')).map(c=>c.dataset.task); if(!tasks.length) return; for(const t of tasks){ const id=editId||uid(); const row={id,date,time,task:t,note,by:actorName}; db.grooming=db.grooming.filter(x=>x.id!==id).concat([row]); } saveLocal(); window.cancelGroomingEdit(); renderGrooming(); showToast('已儲存護理 ✓'); };
-  window.deleteGrooming = id => { db.grooming=db.grooming.filter(x=>x.id!==id); saveLocal(); renderGrooming(); };
+  window.saveGroomingForm = async () => { const editId=document.getElementById('groomEditId').value, date=document.getElementById('groomDate').value||localDateStr(), time=document.getElementById('groomTime').value||localTimeStr(), note=document.getElementById('groomNote').value.trim(), tasks=Array.from(document.querySelectorAll('#groomTaskChips .chip.selected')).map(c=>c.dataset.task); if(!tasks.length) return; for(const t of tasks){ const id=editId||uid(); const row={id,date,time,task:t,note,by:actorName}; await upsertRow('koda_grooming',{id,date,time,task:t,note,by_name:actorName}); db.grooming=db.grooming.filter(x=>x.id!==id).concat([row]); } cancelGroomingEdit(); renderGrooming(); showToast('已儲存護理 ✓'); };
+  window.deleteGrooming = async id => { await deleteRow('koda_grooming', id); db.grooming=db.grooming.filter(x=>x.id!==id); renderGrooming(); };
   window.setGroomFilter = t => { groomFilter=(groomFilter===t&&t!=='all')?'all':t; renderGrooming(); };
 
   function syncIngredientPickers() {
-    document.querySelectorAll('#foodAllergyPicker .seg-opt').forEach(b=>{b.className='seg-opt';if(b.dataset.val===foodAllergyVal)b.classList.add(foodAllergyVal==='有敏感'?'active-danger':foodAllergyVal==='懷疑敏感'?'active-warn':'active-ok');});
-    document.querySelectorAll('#foodEatsPicker .seg-opt').forEach(b=>{b.className='seg-opt';if(b.dataset.val===foodEatsVal)b.classList.add(foodEatsVal==='唔食'?'active-danger':foodEatsVal==='睇心情'?'active-warn':'active-ok');});
-    document.querySelectorAll('#foodRatingPicker .rate-btn').forEach(b=>{b.className='rate-btn';const r=Number(b.dataset.r);if(r===foodRatingVal)b.classList.add(r===0?'active-cry':'active-score');});
-    document.getElementById('foodRatingCaption').textContent = foodRatingVal===0?'😭 喊喊（唔鍾意食）':`${foodRatingVal} / 5 分`;
+    document.querySelectorAll('#foodAllergyPicker .seg-opt').forEach(b=>{b.className='seg-opt'; if(b.dataset.val===foodAllergyVal) b.classList.add(foodAllergyVal==='有敏感'?'active-danger':foodAllergyVal==='懷疑敏感'?'active-warn':'active-ok');});
+    document.querySelectorAll('#foodEatsPicker .seg-opt').forEach(b=>{b.className='seg-opt'; if(b.dataset.val===foodEatsVal) b.classList.add(foodEatsVal==='唔食'?'active-danger':foodEatsVal==='睇心情'?'active-warn':'active-ok');});
+    document.querySelectorAll('#foodRatingPicker .rate-btn').forEach(b=>{b.className='rate-btn'; const r=Number(b.dataset.r); if(r===foodRatingVal) b.classList.add(r===0?'active-cry':'active-score');});
+    document.getElementById('foodRatingCaption').textContent = foodRatingVal===0 ? '😭 喊喊（唔鍾意食）' : `${foodRatingVal} / 5 分`;
   }
   window.openIngredientForm = (id=null) => { const c=document.getElementById('foodFormCard'); c.classList.remove('hidden'); document.getElementById('foodEditId').value=id||''; document.getElementById('foodName').value=''; document.getElementById('foodDate').value=localDateStr(); document.getElementById('foodNote').value=''; foodAllergyVal='冇敏感'; foodEatsVal='會食'; foodRatingVal=5; syncIngredientPickers(); };
   window.closeIngredientForm = () => document.getElementById('foodFormCard').classList.add('hidden');
-  window.saveIngredientForm = () => { const id=document.getElementById('foodEditId').value||uid(),name=document.getElementById('foodName').value.trim(),category=document.getElementById('foodCategory').value,firstDate=document.getElementById('foodDate').value||localDateStr(),note=document.getElementById('foodNote').value.trim(); if(!name) return; const row={id,name,category,allergy:foodAllergyVal,eats:foodEatsVal,rating:foodRatingVal,firstDate,note,by:actorName}; db.ingredients=db.ingredients.filter(x=>x.id!==id).concat([row]); saveLocal(); window.closeIngredientForm(); renderFoods(); showToast('已儲存食材 ✓'); };
-  window.deleteIngredient = id => { db.ingredients=db.ingredients.filter(x=>x.id!==id); saveLocal(); renderFoods(); };
+  window.saveIngredientForm = async () => { const id=document.getElementById('foodEditId').value||uid(), name=document.getElementById('foodName').value.trim(), category=document.getElementById('foodCategory').value, firstDate=document.getElementById('foodDate').value||localDateStr(), note=document.getElementById('foodNote').value.trim(); if(!name) return; const row={id,name,category,allergy:foodAllergyVal,eats:foodEatsVal,rating:foodRatingVal,firstDate,note,by:actorName}; await upsertRow('koda_ingredients',{id,name,category,allergy:foodAllergyVal,eats:foodEatsVal,rating:foodRatingVal,first_date:firstDate,note,by_name:actorName}); db.ingredients=db.ingredients.filter(x=>x.id!==id).concat([row]); closeIngredientForm(); renderFoods(); showToast('已儲存食材 ✓'); };
+  window.deleteIngredient = async id => { await deleteRow('koda_ingredients', id); db.ingredients=db.ingredients.filter(x=>x.id!==id); renderFoods(); };
   window.setFoodFilter = f => { foodFilter=f; renderFoods(); };
   window.exportIngredientsCSV = () => { const h=['食材','分類','敏感','食唔食','評分','日期','備註','記錄人']; const rows=db.ingredients.map(x=>[x.name,x.category,x.allergy,x.eats,x.rating===0?'😭':`${x.rating}/5`,x.firstDate,x.note,x.by].map(v=>`"${String(v||'').replace(/"/g,'""')}"`).join(',')); const blob=new Blob(['\uFEFF'+[h.join(','),...rows].join('\r\n')],{type:'text/csv;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='koda-ingredients.csv'; a.click(); };
 
-  window.saveProfile = () => { db.profile={...db.profile,name:document.getElementById('setName').value.trim()||'Koda',breed:document.getElementById('setBreed').value.trim(),birthday:document.getElementById('setBirthday').value,homeDate:document.getElementById('setHomeDate').value,defaultMealGrams:Number(document.getElementById('setMealGrams').value)||55,waterGoal:Number(document.getElementById('setWaterGoal').value)||0,dayMode:document.getElementById('setDayMode').value}; saveLocal(); renderAll(); showToast('已儲存檔案 ✓'); };
-  window.addTreatPreset = () => { const i=document.getElementById('newTreatPresetInput'); const n=i.value.trim(); if(!n) return; db.treatPresets=[...new Set([...db.treatPresets,n])]; saveLocal(); i.value=''; renderAll(); };
-  window.removeTreatPreset = idx => { db.treatPresets.splice(idx,1); saveLocal(); renderAll(); };
-  window.exportJSON = () => { db.lastBackupAt=new Date().toISOString(); saveLocal(); const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`koda-diary-backup-${localDateStr()}.json`; a.click(); };
-  window.copyJSONBackup = async () => { try{await navigator.clipboard.writeText(JSON.stringify(db,null,2));showToast('已複製 JSON');}catch(e){} };
+  window.saveProfile = async () => { const p={name:document.getElementById('setName').value.trim()||'Koda',breed:document.getElementById('setBreed').value.trim(),birthday:document.getElementById('setBirthday').value,homeDate:document.getElementById('setHomeDate').value,defaultMealGrams:Number(document.getElementById('setMealGrams').value)||55,waterGoal:Number(document.getElementById('setWaterGoal').value)||0,dayMode:document.getElementById('setDayMode').value}; db.profile={...db.profile,...p}; for(const [k,v] of Object.entries(p)) await upsertRow('koda_config',{key:k,value:String(v)}); renderAll(); showToast('已儲存檔案 ✓'); };
+  window.addTreatPreset = async () => { const i=document.getElementById('newTreatPresetInput'); const n=i.value.trim(); if(!n) return; db.treatPresets=[...new Set([...db.treatPresets,n])]; await upsertRow('koda_config',{key:'treatPresets',value:db.treatPresets.join('、')}); i.value=''; renderAll(); };
+  window.removeTreatPreset = async idx => { db.treatPresets.splice(idx,1); await upsertRow('koda_config',{key:'treatPresets',value:db.treatPresets.join('、')}); renderAll(); };
+  window.exportJSON = () => { const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`koda-supabase-backup-${localDateStr()}.json`; a.click(); };
+  window.copyJSONBackup = async () => { try { await navigator.clipboard.writeText(JSON.stringify(db,null,2)); showToast('已複製 JSON'); } catch(e){} };
   window.exportExpensesCSV = () => { const h=['日期','項目','分類','金額','備註']; const rows=db.expenses.map(e=>[e.date,e.item,e.category,e.amount,e.note].map(v=>`"${String(v||'').replace(/"/g,'""')}"`).join(',')); const blob=new Blob(['\uFEFF'+[h.join(','),...rows].join('\r\n')],{type:'text/csv;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='koda-expenses.csv'; a.click(); };
-  window.handleImportFile = e => { const f=e.target.files?.[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ const d=JSON.parse(r.result); db=Object.assign(emptyDB(),d,d.data||{}); saveLocal(); renderAll(); showToast('已匯入備份 ✓'); }catch(err){ showToast('JSON 格式唔啱',null,true); } }; r.readAsText(f); };
-  window.confirmResetAll = () => openModal('<h3>清除本地資料？</h3><p>建議先下載 JSON 備份。</p><button type="button" class="btn btn-danger-soft btn-block" onclick="localStorage.removeItem(\'koda_gh_db_v1\');location.reload()">確定清除</button>');
+  window.handleImportFile = e => { const f=e.target.files?.[0]; if(!f) return; const r=new FileReader(); r.onload=async()=>{ const d=JSON.parse(r.result); db={...emptyData(),...d}; renderAll(); showToast('已載入備份（請按重連寫入雲端）'); }; r.readAsText(f); };
+  window.confirmResetAll = () => openModal('<h3>清除本地快取？</h3><p>唔會刪除 Supabase 雲端資料。</p><button type="button" class="btn btn-primary btn-block" onclick="localStorage.removeItem(\'koda_sb_config_v1\');location.reload()">重設連線設定</button>');
   window.triggerAvatarUpload = () => document.getElementById('avatarFileInput').click();
-  window.onHeroAvatarClick = () => window.triggerAvatarUpload();
-  window.removeAvatar = () => { db.profile.avatar=null; saveLocal(); renderAll(); };
-  window.handleAvatarFile = e => { const f=e.target.files?.[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ const img=new Image(); img.onload=()=>{ const c=document.createElement('canvas'); c.width=240; c.height=240; const cx=c.getContext('2d'); const s=Math.max(240/img.naturalWidth,240/img.naturalHeight); cx.drawImage(img,(240-img.naturalWidth*s)/2,(240-img.naturalHeight*s)/2,img.naturalWidth*s,img.naturalHeight*s); db.profile.avatar=c.toDataURL('image/jpeg',0.78); saveLocal(); renderAll(); showToast('已更新頭像 ✓'); }; img.src=r.result; }; r.readAsDataURL(f); };
+  window.onHeroAvatarClick = () => { if(userRole==='edit') window.triggerAvatarUpload(); };
+  window.removeAvatar = async () => { db.profile.avatar=null; await upsertRow('koda_config',{key:'avatar',value:''}); renderAll(); };
+  window.handleAvatarFile = e => { const f=e.target.files?.[0]; if(!f) return; const r=new FileReader(); r.onload=async()=>{ const img=new Image(); img.onload=async()=>{ const c=document.createElement('canvas'); c.width=240; c.height=240; const cx=c.getContext('2d'); const s=Math.max(240/img.naturalWidth,240/img.naturalHeight); cx.drawImage(img,(240-img.naturalWidth*s)/2,(240-img.naturalHeight*s)/2,img.naturalWidth*s,img.naturalHeight*s); const url=c.toDataURL('image/jpeg',0.72); db.profile.avatar=url; await upsertRow('koda_config',{key:'avatar',value:url}); renderAll(); showToast('已更新頭像 ✓'); }; img.src=r.result; }; r.readAsDataURL(f); };
+  window.openActorModal = () => openModal(`<h3>我的暱稱</h3><input id="actorInput" value="${escapeHtml(actorName)}" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;"/><button type="button" class="btn btn-primary btn-block" onclick="actorName=document.getElementById('actorInput').value.trim()||'我';localStorage.setItem('koda_sb_actor_v1',actorName);closeModal();applyRole()">儲存</button>`);
+  window.openAuthSwitchModal = () => openModal(`<h3>重新設定 Supabase 連線</h3><button type="button" class="btn btn-soft btn-block" onclick="localStorage.removeItem('koda_sb_config_v1');location.reload()">清除連線並重新輸入 URL / Key</button>`);
+  window.dismissUnlockWarning = () => {};
 
   function renderAll() {
     const today = localDateStr();
@@ -4045,82 +4338,90 @@
     document.getElementById('heroAge').textContent = formatAge(db.profile.birthday, today);
     const hd = diffDaysYMD(db.profile.homeDate, today);
     document.getElementById('heroHomeDays').textContent = `滿 ${Math.max(0, hd)} 日`;
-    document.getElementById('heroMilestone').textContent = hd>0&&hd%100===0?`🎉 返屋企滿 ${hd} 日！`:`✨ 返屋企第 ${Math.max(0,hd+1)} 天`;
-    const tLogs = db.dailyLogs.filter(x=>x.date===today);
-    const meals = tLogs.filter(x=>x.kind==='meal');
-    const supps = MEAL_SUPPLEMENTS.map(s=>`${s.key}${hasSupplementOnDate(today,s.key)?'✓':'—'}`).join(' ');
+    document.getElementById('heroMilestone').textContent = hd > 0 && hd % 100 === 0 ? `🎉 返屋企滿 ${hd} 日！` : `✨ 返屋企第 ${Math.max(0, hd + 1)} 天`;
+    const tLogs = db.dailyLogs.filter(x => x.date === today);
+    const meals = tLogs.filter(x => x.kind === 'meal');
+    const supps = MEAL_SUPPLEMENTS.map(s => `${s.key}${hasSupplementOnDate(today,s.key)?'✓':'—'}`).join(' ');
     document.getElementById('dashMealsVal').textContent = `${meals.length} / 2 餐`;
     document.getElementById('dashMealsDetail').textContent = `共 ${meals.reduce((s,x)=>s+(Number(x.grams)||0),0)}g · ${supps}`;
     document.getElementById('dashWaterVal').textContent = `${tLogs.filter(x=>x.kind==='water').reduce((s,x)=>s+(Number(x.ml)||0),0)} ml`;
     document.getElementById('dashPottyVal').textContent = `${tLogs.filter(x=>x.kind==='potty'&&x.pottyType==='尿尿').length} 尿 · ${tLogs.filter(x=>x.kind==='potty'&&x.pottyType==='便便').length} 便`;
-    const mExp = db.expenses.filter(x=>(x.date||'').startsWith(today.slice(0,7)));
+    const mExp = db.expenses.filter(x => (x.date||'').startsWith(today.slice(0,7)));
     document.getElementById('dashExpenseVal').textContent = formatMoney(mExp.reduce((s,x)=>s+(Number(x.amount)||0),0));
     document.getElementById('dashExpenseDetail').textContent = `${mExp.length} 筆紀錄`;
     document.getElementById('dashSuppGrid').innerHTML = MEAL_SUPPLEMENTS.map(s=>{const d=hasSupplementOnDate(today,s.key);return `<button type="button" class="supp-btn ${d?'done':''}" data-quick-supp="${s.key}"><span>${s.emoji}</span><span>${s.key}</span><small>${d?'已記 ✓':s.sub}</small></button>`;}).join('');
     document.getElementById('dashTreatChips').innerHTML = db.treatPresets.map(t=>`<button type="button" class="chip chip-sm" data-treat="${escapeHtml(t)}">+ ${escapeHtml(t)}</button>`).join('');
     document.getElementById('dashRecentList').innerHTML = tLogs.slice(-5).reverse().map(e=>`<div class="list-item"><div class="list-body"><div class="list-title">${escapeHtml(e.title)}</div><div class="list-meta">${escapeHtml(e.date)} ${escapeHtml(e.time||'')}</div></div></div>`).join('') || '<div class="empty">暫無紀錄</div>';
     document.getElementById('dashUpcomingList').innerHTML = '<div class="empty" style="padding:8px;">健康提醒請看「健康」分頁</div>';
-    if(currentTab==='daily') renderDaily();
-    if(currentTab==='grooming') renderGrooming();
-    if(currentTab==='foods') renderFoods();
-    if(currentTab==='expenses') renderExpenses();
-    if(currentTab==='health') renderHealth();
-    if(currentTab==='settings') renderSettings();
+    if (currentTab === 'daily') renderDaily();
+    if (currentTab === 'grooming') renderGrooming();
+    if (currentTab === 'foods') renderFoods();
+    if (currentTab === 'expenses') renderExpenses();
+    if (currentTab === 'health') renderHealth();
+    if (currentTab === 'settings') renderSettings();
   }
 
   function renderDaily() {
-    document.getElementById('dailyDatePicker').value=dailyDate;
-    document.getElementById('dailySuppGrid').innerHTML=MEAL_SUPPLEMENTS.map(s=>{const d=hasSupplementOnDate(dailyDate,s.key);return `<button type="button" class="supp-btn ${d?'done':''}" data-quick-supp="${s.key}"><span>${s.emoji}</span><span>${s.key}</span><small>${d?'已記 ✓':'+ 一撳即記'}</small></button>`;}).join('');
-    document.getElementById('dailyTreatChips').innerHTML=db.treatPresets.map(t=>`<button type="button" class="chip chip-sm" data-treat="${escapeHtml(t)}">+ ${escapeHtml(t)}</button>`).join('');
-    const list=db.dailyLogs.filter(x=>x.date===dailyDate);
-    document.getElementById('dailyTimelineCount').textContent=`${list.length} 筆`;
-    document.getElementById('dailyTimelineList').innerHTML=list.map(e=>`<div class="list-item"><div class="list-body"><div class="list-title">${escapeHtml(e.title)} ${(e.tags||[]).length?`<span class="tag tag-by">${escapeHtml(e.tags.join(' · '))}</span>`:''}</div><div class="list-meta">${escapeHtml(e.time||'')} ${e.by?'· '+escapeHtml(e.by):''}</div></div><button type="button" class="tiny-btn edit-only" onclick="deleteDailyLog('${escapeHtml(e.id)}')">✕</button></div>`).join('')||'<div class="empty">暫無紀錄</div>';
+    document.getElementById('dailyDatePicker').value = dailyDate;
+    document.getElementById('dailySuppGrid').innerHTML = MEAL_SUPPLEMENTS.map(s=>{const d=hasSupplementOnDate(dailyDate,s.key);return `<button type="button" class="supp-btn ${d?'done':''}" data-quick-supp="${s.key}"><span>${s.emoji}</span><span>${s.key}</span><small>${d?'已記 ✓':'+ 一撳即記'}</small></button>`;}).join('');
+    document.getElementById('dailyTreatChips').innerHTML = db.treatPresets.map(t=>`<button type="button" class="chip chip-sm" data-treat="${escapeHtml(t)}">+ ${escapeHtml(t)}</button>`).join('');
+    const list = db.dailyLogs.filter(x=>x.date===dailyDate);
+    document.getElementById('dailyTimelineCount').textContent = `${list.length} 筆`;
+    document.getElementById('dailyTimelineList').innerHTML = list.map(e=>`<div class="list-item"><div class="list-body"><div class="list-title">${escapeHtml(e.title)} ${(e.tags||[]).length?`<span class="tag tag-by">${escapeHtml(e.tags.join(' · '))}</span>`:''}</div><div class="list-meta">${escapeHtml(e.time||'')} ${e.by?'· '+escapeHtml(e.by):''}</div></div><button type="button" class="tiny-btn edit-only" onclick="deleteDailyLog('${escapeHtml(e.id)}')">✕</button></div>`).join('') || '<div class="empty">暫無紀錄</div>';
   }
+
   function renderGrooming() {
-    const today=localDateStr();
-    document.getElementById('groomOverviewGrid').innerHTML=GROOMING_TASKS.map(t=>{const last=db.grooming.filter(x=>x.task===t.key).sort((a,b)=>`${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`))[0];const ago=last?`${diffDaysYMD(last.date,today)} 日前`:'未有紀錄';return `<button type="button" class="groom-tile" onclick="setGroomFilter('${t.key}')"><div class="groom-tile-top"><span>${t.emoji}</span><span>${t.key}</span></div><div class="groom-tile-ago">${ago}</div><div class="groom-tile-date">${last?last.date:'尚未記錄'}</div></button>`;}).join('');
-    document.getElementById('groomQuickGrid').innerHTML=GROOMING_TASKS.map(t=>`<button type="button" class="quick-btn" data-quick-groom="${t.key}"><span class="emoji">${t.emoji}</span><span>${t.key}</span><small>一撳即記</small></button>`).join('');
-    document.getElementById('groomFilterBar').innerHTML=`<button type="button" class="chip chip-sm ${groomFilter==='all'?'active':''}" data-gfilter="all">全部</button>`+GROOMING_TASKS.map(t=>`<button type="button" class="chip chip-sm ${groomFilter===t.key?'active':''}" data-gfilter="${t.key}">${t.key}</button>`).join('');
-    const list=db.grooming.filter(x=>groomFilter==='all'||x.task===groomFilter).sort((a,b)=>`${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`));
-    document.getElementById('groomCountLabel').textContent=`${list.length} 筆`;
-    document.getElementById('groomList').innerHTML=list.map(g=>`<div class="list-item"><div class="list-body"><div class="list-title">${escapeHtml(g.task)}</div><div class="list-meta">${escapeHtml(g.date)} ${escapeHtml(g.time||'')} ${g.by?'· '+escapeHtml(g.by):''}</div></div><button type="button" class="tiny-btn edit-only" onclick="deleteGrooming('${escapeHtml(g.id)}')">✕</button></div>`).join('')||'<div class="empty">暫無紀錄</div>';
+    const today = localDateStr();
+    document.getElementById('groomOverviewGrid').innerHTML = GROOMING_TASKS.map(t=>{const last=db.grooming.filter(x=>x.task===t.key).sort((a,b)=>`${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`))[0]; const ago=last?`${diffDaysYMD(last.date,today)} 日前`:'未有紀錄'; return `<button type="button" class="groom-tile" onclick="setGroomFilter('${t.key}')"><div class="groom-tile-top"><span>${t.emoji}</span><span>${t.key}</span></div><div class="groom-tile-ago">${ago}</div><div class="groom-tile-date">${last?last.date:'尚未記錄'}</div></button>`;}).join('');
+    document.getElementById('groomQuickGrid').innerHTML = GROOMING_TASKS.map(t=>`<button type="button" class="quick-btn" data-quick-groom="${t.key}"><span class="emoji">${t.emoji}</span><span>${t.key}</span><small>一撳即記</small></button>`).join('');
+    document.getElementById('groomFilterBar').innerHTML = `<button type="button" class="chip chip-sm ${groomFilter==='all'?'active':''}" data-gfilter="all">全部</button>` + GROOMING_TASKS.map(t=>`<button type="button" class="chip chip-sm ${groomFilter===t.key?'active':''}" data-gfilter="${t.key}">${t.key}</button>`).join('');
+    const list = db.grooming.filter(x=>groomFilter==='all'||x.task===groomFilter).sort((a,b)=>`${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`));
+    document.getElementById('groomCountLabel').textContent = `${list.length} 筆`;
+    document.getElementById('groomList').innerHTML = list.map(g=>`<div class="list-item"><div class="list-body"><div class="list-title">${escapeHtml(g.task)}</div><div class="list-meta">${escapeHtml(g.date)} ${escapeHtml(g.time||'')} ${g.by?'· '+escapeHtml(g.by):''}</div></div><button type="button" class="tiny-btn edit-only" onclick="deleteGrooming('${escapeHtml(g.id)}')">✕</button></div>`).join('') || '<div class="empty">暫無紀錄</div>';
   }
+
   function renderFoods() {
-    const all=db.ingredients;
-    document.getElementById('foodSummaryGrid').innerHTML=`<div class="food-sum-tile" onclick="setFoodFilter('all')"><small>已試</small><strong>${all.length}</strong></div><div class="food-sum-tile warn" onclick="setFoodFilter('allergy_alert')"><small>敏感</small><strong>${all.filter(x=>x.allergy!=='冇敏感').length}</strong></div><div class="food-sum-tile good" onclick="setFoodFilter('fav')"><small>4-5分</small><strong>${all.filter(x=>normalizeRating(x.rating)>=4).length}</strong></div><div class="food-sum-tile cry" onclick="setFoodFilter('cry')"><small>😭/唔食</small><strong>${all.filter(x=>normalizeRating(x.rating)===0||x.eats==='唔食').length}</strong></div>`;
-    const list=all.filter(x=>{const r=normalizeRating(x.rating);if(foodFilter==='allergy_alert')return x.allergy!=='冇敏感';if(foodFilter==='fav')return r>=4;if(foodFilter==='cry')return r===0||x.eats==='唔食';return true;});
-    document.getElementById('foodList').innerHTML=list.map(x=>`<div class="list-item"><div class="list-body"><div class="list-title">${escapeHtml(x.name)}</div><div class="food-badges"><span class="f-badge fb-ok">${escapeHtml(x.allergy)}</span><span class="f-badge fb-muted">${escapeHtml(x.eats)}</span><span class="f-badge ${normalizeRating(x.rating)===0?'fb-cry':'fb-score'}">${normalizeRating(x.rating)===0?'😭 唔鍾意':`${x.rating}/5`}</span></div></div><button type="button" class="tiny-btn edit-only" onclick="deleteIngredient('${escapeHtml(x.id)}')">✕</button></div>`).join('')||'<div class="empty">暫無食材</div>';
+    const all = db.ingredients;
+    document.getElementById('foodSummaryGrid').innerHTML = `<div class="food-sum-tile" onclick="setFoodFilter('all')"><small>已試</small><strong>${all.length}</strong></div><div class="food-sum-tile warn" onclick="setFoodFilter('allergy_alert')"><small>敏感</small><strong>${all.filter(x=>x.allergy!=='冇敏感').length}</strong></div><div class="food-sum-tile good" onclick="setFoodFilter('fav')"><small>4-5分</small><strong>${all.filter(x=>normalizeRating(x.rating)>=4).length}</strong></div><div class="food-sum-tile cry" onclick="setFoodFilter('cry')"><small>😭/唔食</small><strong>${all.filter(x=>normalizeRating(x.rating)===0||x.eats==='唔食').length}</strong></div>`;
+    const list = all.filter(x=>{const r=normalizeRating(x.rating); if(foodFilter==='allergy_alert') return x.allergy!=='冇敏感'; if(foodFilter==='fav') return r>=4; if(foodFilter==='cry') return r===0||x.eats==='唔食'; return true;});
+    document.getElementById('foodList').innerHTML = list.map(x=>`<div class="list-item"><div class="list-body"><div class="list-title">${escapeHtml(x.name)}</div><div class="food-badges"><span class="f-badge fb-ok">${escapeHtml(x.allergy)}</span><span class="f-badge fb-muted">${escapeHtml(x.eats)}</span><span class="f-badge ${normalizeRating(x.rating)===0?'fb-cry':'fb-score'}">${normalizeRating(x.rating)===0?'😭 唔鍾意':`${x.rating}/5`}</span></div></div><button type="button" class="tiny-btn edit-only" onclick="deleteIngredient('${escapeHtml(x.id)}')">✕</button></div>`).join('') || '<div class="empty">暫無食材</div>';
   }
+
   function renderExpenses() {
-    document.getElementById('expenseMonthPicker').value=expenseMonth;
-    const list=db.expenses.filter(e=>(e.date||'').startsWith(expenseMonth));
-    document.getElementById('expHeroTotal').textContent=formatMoney(list.reduce((s,e)=>s+(Number(e.amount)||0),0));
-    document.getElementById('expHeroCount').textContent=`${list.length} 筆消費`;
-    document.getElementById('expCategoryBars').innerHTML='';
-    document.getElementById('expList').innerHTML=list.map(e=>`<div class="list-item"><div class="list-body"><div class="list-title">${escapeHtml(e.item)}</div><div class="list-meta">${escapeHtml(e.date)} · ${escapeHtml(e.category)}</div></div><div class="amount-text">${formatMoney(e.amount)}</div></div>`).join('')||'<div class="empty">本月暫無使費</div>';
+    document.getElementById('expenseMonthPicker').value = expenseMonth;
+    const list = db.expenses.filter(e=>(e.date||'').startsWith(expenseMonth));
+    document.getElementById('expHeroTotal').textContent = formatMoney(list.reduce((s,e)=>s+(Number(e.amount)||0),0));
+    document.getElementById('expHeroCount').textContent = `${list.length} 筆消費`;
+    document.getElementById('expCategoryBars').innerHTML = '';
+    document.getElementById('expList').innerHTML = list.map(e=>`<div class="list-item"><div class="list-body"><div class="list-title">${escapeHtml(e.item)}</div><div class="list-meta">${escapeHtml(e.date)} · ${escapeHtml(e.category)}</div></div><div class="amount-text">${formatMoney(e.amount)}</div></div>`).join('') || '<div class="empty">本月暫無使費</div>';
   }
+
   function renderHealth() {
-    const flds=[{k:'neck',l:'頸圍'},{k:'chest',l:'胸圍'},{k:'length',l:'身長'},{k:'height',l:'肩高'}];
-    document.getElementById('msmLatestGrid').innerHTML=flds.map(f=>{const m=db.measurements.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];const v=m?m[f.k]:null;return `<div class="msm-tile"><div class="msm-tile-label">${f.l}</div><div class="msm-tile-val">${v?`${v}<small>cm</small>`:'—'}</div></div>`;}).join('');
-    document.getElementById('measurementList').innerHTML=db.measurements.map(m=>`<div class="list-item"><div class="list-body"><div class="list-title">${escapeHtml(m.date)}</div><div class="list-meta">頸 ${m.neck||'-'} · 胸 ${m.chest||'-'} · 長 ${m.length||'-'} · 高 ${m.height||'-'} cm</div></div></div>`).join('')||'<div class="empty">暫無尺碼</div>';
-    document.getElementById('weightList').innerHTML=db.weights.map(w=>`<div class="list-item"><div class="list-body"><div class="list-title">${w.kg} kg</div><div class="list-meta">${escapeHtml(w.date)}</div></div></div>`).join('')||'<div class="empty">暫無體重</div>';
-    document.getElementById('medicalList').innerHTML=db.medical.map(m=>`<div class="list-item"><div class="list-body"><div class="list-title">${escapeHtml(m.title)}</div><div class="list-meta">${escapeHtml(m.date)} · ${escapeHtml(m.type)}</div></div></div>`).join('')||'<div class="empty">暫無醫療</div>';
-    document.getElementById('outingList').innerHTML=db.outings.map(o=>`<div class="list-item"><div class="list-body"><div class="list-title">${escapeHtml(o.place)}</div><div class="list-meta">${escapeHtml(o.date)} · ${escapeHtml(o.type)}</div></div></div>`).join('')||'<div class="empty">暫無外出</div>';
-    document.getElementById('weightChartContainer').innerHTML='<div class="empty" style="padding:10px;">曲線圖已就緒</div>';
+    const flds = [{k:'neck',l:'頸圍'},{k:'chest',l:'胸圍'},{k:'length',l:'身長'},{k:'height',l:'肩高'}];
+    document.getElementById('msmLatestGrid').innerHTML = flds.map(f=>{const m=db.measurements.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0]; const v=m?m[f.k]:null; return `<div class="msm-tile"><div class="msm-tile-label">${f.l}</div><div class="msm-tile-val">${v?`${v}<small>cm</small>`:'—'}</div></div>`;}).join('');
+    document.getElementById('measurementList').innerHTML = db.measurements.map(m=>`<div class="list-item"><div class="list-body"><div class="list-title">${escapeHtml(m.date)}</div><div class="list-meta">頸 ${m.neck||'-'} · 胸 ${m.chest||'-'} · 長 ${m.length||'-'} · 高 ${m.height||'-'} cm</div></div></div>`).join('') || '<div class="empty">暫無尺碼</div>';
+    document.getElementById('weightList').innerHTML = db.weights.map(w=>`<div class="list-item"><div class="list-body"><div class="list-title">${w.kg} kg</div><div class="list-meta">${escapeHtml(w.date)}</div></div></div>`).join('') || '<div class="empty">暫無體重</div>';
+    document.getElementById('medicalList').innerHTML = db.medical.map(m=>`<div class="list-item"><div class="list-body"><div class="list-title">${escapeHtml(m.title)}</div><div class="list-meta">${escapeHtml(m.date)} · ${escapeHtml(m.type)}</div></div></div>`).join('') || '<div class="empty">暫無醫療</div>';
+    document.getElementById('outingList').innerHTML = db.outings.map(o=>`<div class="list-item"><div class="list-body"><div class="list-title">${escapeHtml(o.place)}</div><div class="list-meta">${escapeHtml(o.date)} · ${escapeHtml(o.type)}</div></div></div>`).join('') || '<div class="empty">暫無外出</div>';
+    document.getElementById('weightChartContainer').innerHTML = '<div class="empty" style="padding:10px;">曲線圖已就緒</div>';
   }
+
   function renderSettings() {
-    const p=db.profile;
-    document.getElementById('setName').value=p.name;document.getElementById('setBreed').value=p.breed;document.getElementById('setBirthday').value=p.birthday;document.getElementById('setHomeDate').value=p.homeDate;document.getElementById('setMealGrams').value=p.defaultMealGrams;document.getElementById('setWaterGoal').value=p.waterGoal;document.getElementById('setDayMode').value=p.dayMode;
-    document.getElementById('treatManageList').innerHTML=db.treatPresets.map((t,i)=>`<span class="treat-pill">${escapeHtml(t)} <button type="button" onclick="removeTreatPreset(${i})">×</button></span>`).join('');
-    document.getElementById('storageStatsGrid').innerHTML=`<div class="kv-item"><small>日常/護理</small><strong>${db.dailyLogs.length}/${db.grooming.length}</strong></div><div class="kv-item"><small>食材/使費</small><strong>${db.ingredients.length}/${db.expenses.length}</strong></div><div class="kv-item"><small>體重/尺碼</small><strong>${db.weights.length}/${db.measurements.length}</strong></div><div class="kv-item"><small>醫療/外出</small><strong>${db.medical.length}/${db.outings.length}</strong></div>`;
+    const p = db.profile;
+    document.getElementById('setName').value = p.name; document.getElementById('setBreed').value = p.breed;
+    document.getElementById('setBirthday').value = p.birthday; document.getElementById('setHomeDate').value = p.homeDate;
+    document.getElementById('setMealGrams').value = p.defaultMealGrams; document.getElementById('setWaterGoal').value = p.waterGoal;
+    document.getElementById('setDayMode').value = p.dayMode;
+    document.getElementById('treatManageList').innerHTML = db.treatPresets.map((t,i)=>`<span class="treat-pill">${escapeHtml(t)} <button type="button" onclick="removeTreatPreset(${i})">×</button></span>`).join('');
+    document.getElementById('storageStatsGrid').innerHTML = `<div class="kv-item"><small>日常/護理</small><strong>${db.dailyLogs.length}/${db.grooming.length}</strong></div><div class="kv-item"><small>食材/使費</small><strong>${db.ingredients.length}/${db.expenses.length}</strong></div><div class="kv-item"><small>體重/尺碼</small><strong>${db.weights.length}/${db.measurements.length}</strong></div><div class="kv-item"><small>醫療/外出</small><strong>${db.medical.length}/${db.outings.length}</strong></div>`;
   }
 
   function init() {
-    document.getElementById('expCategory').innerHTML=EXPENSE_CATEGORIES.map(c=>`<option value="${c.name}">${c.emoji} ${c.name}</option>`).join('');
-    document.getElementById('mealSuppChips').innerHTML=MEAL_SUPPLEMENTS.map(s=>`<button type="button" class="chip chip-sm" data-supp="${s.key}">${s.emoji} ${s.key}</button>`).join('');
-    document.getElementById('groomTaskChips').innerHTML=GROOMING_TASKS.map(t=>`<button type="button" class="chip chip-sm" data-task="${t.key}">${t.emoji} ${t.key}</button>`).join('');
-    document.getElementById('foodSuggestChips').innerHTML=FOOD_SUGGESTIONS.map(n=>`<button type="button" class="chip chip-sm" data-suggest="${n}">${n}</button>`).join('');
-    const today=localDateStr();
+    document.getElementById('expCategory').innerHTML = EXPENSE_CATEGORIES.map(c=>`<option value="${c.name}">${c.emoji} ${c.name}</option>`).join('');
+    document.getElementById('mealSuppChips').innerHTML = MEAL_SUPPLEMENTS.map(s=>`<button type="button" class="chip chip-sm" data-supp="${s.key}">${s.emoji} ${s.key}</button>`).join('');
+    document.getElementById('groomTaskChips').innerHTML = GROOMING_TASKS.map(t=>`<button type="button" class="chip chip-sm" data-task="${t.key}">${t.emoji} ${t.key}</button>`).join('');
+    document.getElementById('foodSuggestChips').innerHTML = FOOD_SUGGESTIONS.map(n=>`<button type="button" class="chip chip-sm" data-suggest="${n}">${n}</button>`).join('');
+    const today = localDateStr();
     ['weightDate','msmDate','medDate','outDate','groomDate','foodDate'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=today;});
     ['routineTime','groomTime'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=localTimeStr();});
 
@@ -4142,8 +4443,7 @@
     document.getElementById('outMoodChips').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b)b.classList.toggle('selected');});
     document.getElementById('outRatingPicker').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(b){selectedOutRating=Number(b.dataset.r);document.querySelectorAll('#outRatingPicker .paw-btn').forEach(x=>x.classList.toggle('on',Number(x.dataset.r)<=selectedOutRating));}});
 
-    applyRoleUI();
-    renderAll();
+    syncAllFromSupabase();
   }
   init();
 })();
