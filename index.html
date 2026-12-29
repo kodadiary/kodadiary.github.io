@@ -4248,11 +4248,13 @@ async function sbReq(table, method = 'GET', query = '', body = null) {
         ingredients: (iRows || []).map(r => ({ id: r.id, name: r.name, category: r.category, allergy: r.allergy, eats: r.eats, rating: normalizeRating(r.rating), firstDate: r.first_date||'', note: r.note||'', by: r.by_name||'' })),
         outings: (oRows || []).map(r => ({ id: r.id, date: r.date, type: r.type, place: r.place, rating: normalizeRating(r.rating)||4, moods: splitList(r.moods), note: r.note||'', by: r.by_name||'' }))
       };
-      const pin = sbCfg.pin || '';
-      if (db.editPasscode && pin === db.editPasscode) userRole = 'edit';
-      else if (db.viewPasscode && pin === db.viewPasscode) userRole = 'view';
-      else if (!db.editPasscode && !db.viewPasscode) userRole = 'edit';
-      else userRole = 'view';
+      const pin = String(sbCfg.pin || localStorage.getItem('koda_cloud_passcode_v1') || localStorage.getItem('koda_pin') || '').trim();
+const editCode = String(db.editPasscode || '').trim();
+const viewCode = String(db.viewPasscode || '').trim();
+if (editCode && pin === editCode) userRole = 'edit';
+else if (viewCode && pin === viewCode) userRole = 'view';
+else if (!editCode && !viewCode) userRole = 'edit';
+else userRole = 'view';
       applyRole();
       renderAll();
       const lbl = document.getElementById('syncTimeLabel');
