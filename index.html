@@ -3706,10 +3706,14 @@
 
   /* ============ INIT ============ */
   function init() {
-    document.getElementById('gateAvatar').innerHTML = DEFAULT_SHELTIE_SVG;
-    document.getElementById('authAvatar').innerHTML = DEFAULT_SHELTIE_SVG;
-    document.getElementById('brandIcon').innerHTML = DEFAULT_PAW_SVG;
-    document.getElementById('heroAvatarInner').innerHTML = DEFAULT_SHELTIE_SVG;
+    const setHtmlIfExists = (id, html) => {
+  const el = document.getElementById(id);
+  if (el) el.innerHTML = html;
+};
+setHtmlIfExists('gateAvatar', DEFAULT_SHELTIE_SVG);
+setHtmlIfExists('authAvatar', DEFAULT_SHELTIE_SVG);
+setHtmlIfExists('brandIcon', DEFAULT_PAW_SVG);
+setHtmlIfExists('heroAvatarInner', DEFAULT_SHELTIE_SVG);
 
     document.getElementById('expCategory').innerHTML = EXPENSE_CATEGORIES
       .map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.emoji)} ${escapeHtml(c.name)}</option>`).join('');
