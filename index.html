@@ -3788,6 +3788,8 @@ setHtmlIfExists('authAvatar', DEFAULT_SHELTIE_SVG);
 setHtmlIfExists('brandIcon', DEFAULT_PAW_SVG);
 setHtmlIfExists('heroAvatarInner', DEFAULT_SHELTIE_SVG);
 loadVomitLogs();
+    window.saveVomitLog = saveVomitLog;
+  window.loadVomitLogs = loadVomitLogs;
     document.getElementById('expCategory').innerHTML = EXPENSE_CATEGORIES
       .map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.emoji)} ${escapeHtml(c.name)}</option>`).join('');
 
